@@ -127,7 +127,7 @@
 
   /* ---------------- navegación: módulos y submódulos ---------------- */
   const TITULOS = {
-    resumen: ["Resumen ejecutivo", "Cómo crece la comunidad conectada del castillo"],
+    resumen: ["Inicio", "Cómo crece la comunidad conectada del castillo"],
     antenas: ["Antenas WiFi", "Dónde se conectan más los visitantes del castillo"],
     clientes: ["Clientes", "Todas las personas que se sumaron a la red por el portal"],
     usuarios: ["Usuarios y auditoría", "Quién puede ingresar al panel y qué hizo"],
@@ -148,6 +148,8 @@
   const ico = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
   // Cada módulo con sus grupos de submódulos. "filtro" fija los filtros de la lista de clientes.
   const SUBMODULOS = {
+    resumen: [
+      ["", [{ id: "general", t: "Resumen general", ico: "calor" }]]],
     antenas: [
       ["Monitoreo", [
         { id: "rendimiento", t: "Rendimiento", ico: "grafico" },
@@ -182,7 +184,7 @@
     const visibles = new Set(subsDe(estado.vista).map((i) => i.id));
     $("#subLista").innerHTML = grupos.map(([grupo, items]) => {
       const fil = items.filter((i) => visibles.has(i.id));
-      return fil.length ? `<small>${esc(grupo)}</small>` + fil.map((i) => {
+      return fil.length ? (grupo ? `<small>${esc(grupo)}</small>` : "") + fil.map((i) => {
         const n = contadores[`${estado.vista}/${i.id}`];
         const activo = i.id === estado.sub;
         return `<a href="#${estado.vista}/${i.id}"${activo ? ' class="activo" aria-current="page"' : ""}>${ico(i.ico)}<span>${esc(i.t)}</span>${n ? `<em>${esc(n)}</em>` : ""}</a>`;

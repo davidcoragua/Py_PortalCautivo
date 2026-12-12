@@ -159,7 +159,7 @@ svg { flex: none; }
                        menú   | contenido
    ========================================================= */
 .erp { --w-riel: 64px; display: grid; grid-template-columns: var(--w-riel) minmax(0, 1fr); grid-template-rows: 60px minmax(0, 1fr); height: 100vh; transition: grid-template-columns .2s ease; }
-.erp.riel-ab { --w-riel: 236px; }
+.erp.riel-ab { --w-riel: 252px; }
 .marca { grid-row: 1; grid-column: 1; }
 .riel  { grid-row: 2; grid-column: 1; }
 .barra { grid-row: 1; grid-column: 2; }
@@ -172,7 +172,7 @@ svg { flex: none; }
 .marca__ico { position: absolute; left: 19px; top: 15px; width: 26px; height: 30px; transition: opacity .2s; }
 .marca__logo { position: absolute; left: 20px; top: 16px; display: flex; align-items: center; gap: 12px; white-space: nowrap; transition: opacity .2s; }
 .marca__logo img { display: block; height: 28px; width: auto; }
-.marca__logo small { color: var(--gold); font-size: 10px; line-height: 1.2; letter-spacing: .16em; text-transform: uppercase; font-weight: 800; padding-left: 12px; border-left: 1px solid rgba(255,255,255,.16); }
+.marca__logo small { color: var(--gold); font-size: 8.5px; line-height: 1.35; letter-spacing: .07em; text-transform: uppercase; font-weight: 800; padding-left: 12px; border-left: 1px solid rgba(255,255,255,.16); }
 .erp.riel-ab .marca__ico, .erp:not(.riel-ab) .marca__logo { opacity: 0; visibility: hidden; }
 
 /* ---------- Menú lateral ---------- */
@@ -279,7 +279,10 @@ svg { flex: none; }
 /* ---------- Indicadores (KPI) ---------- */
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 12px; }
 @media (min-width: 1240px) { .kpis { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
-.erp.riel-ab .sub:not([hidden]) ~ .vista .kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+/* Con el panel de submódulos al lado: 4 por fila (7 en pantallas muy anchas) */
+.sub:not([hidden]) ~ .vista .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (min-width: 1700px) { .sub:not([hidden]) ~ .vista .kpis { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .sub:not([hidden]) ~ .vista .kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } }
 .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; box-shadow: var(--shadow); display: grid; grid-template-columns: auto 1fr; align-items: end; gap: 2px 10px; min-width: 0; }
 .kpi__t { grid-column: 1 / -1; display: flex; align-items: center; gap: 7px; color: var(--ink); font-weight: 600; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 4px; }
 .kpi__ico { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; background: var(--azul-100); color: var(--azul-700); flex: none; }
