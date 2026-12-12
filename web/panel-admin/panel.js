@@ -5,18 +5,27 @@
  * Versión: V1.0
  *
  * Entrada del panel: menú plegable, periodo de trabajo y arranque.
- *   comun.js       estado, servidor, formatos e íconos
- *   modulos.js     módulos y submódulos del menú
- *   navegacion.js  qué se muestra según la dirección (#modulo/submodulo)
- *   cuenta.js      perfil, permisos y contraseña
+ *   preferencias.js  menú abierto o cerrado antes de pintar la página (sin parpadeo)
+ *   comun.js         estado, servidor, formatos e íconos
+ *   modulos.js       módulos y submódulos del menú
+ *   navegacion.js    qué se muestra según la dirección (#modulo/submodulo)
+ *   cuenta.js        perfil, permisos y contraseña
  *   inicio.js · antenas.js · clientes.js · usuarios.js   un archivo por módulo
  */
 import { $, $$, estado, api, hoyLima, sumarDias } from "./comun.js";
 import { iniciarCuenta, abrirModalClave } from "./cuenta.js";
 import { irA, recargar, redibujar } from "./navegacion.js";
 
+/** Redibuja los gráficos al nuevo ancho sin animarlos, para que no parpadeen. */
+function redibujarQuieto() {
+  document.body.classList.add("quieto");
+  redibujar();
+  requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove("quieto")));
+}
+
 /* ---------------- menú lateral plegable ---------------- */
 const erp = $("#erp"), btnMenu = $("#btnRiel"), movil = matchMedia("(max-width: 900px)");
+const sinAnimacion = matchMedia("(prefers-reduced-motion: reduce)");
 const leerPref = (k) => { try { return localStorage.getItem("panel." + k); } catch (_) { return null; } };
 const guardarPref = (k, v) => { try { localStorage.setItem("panel." + k, v); } catch (_) { /* modo privado */ } };
 
@@ -28,8 +37,10 @@ btnMenu.addEventListener("click", () => {
   const abierto = erp.classList.toggle("riel-ab");
   btnMenu.setAttribute("aria-expanded", String(abierto));
   guardarPref("menu", abierto ? "1" : "0");
-  setTimeout(redibujar, 220);  // los gráficos se ajustan al nuevo ancho
+  if (sinAnimacion.matches) redibujarQuieto();  // sin transición no llega «transitionend»
 });
+// Cuando el menú termina de abrirse o cerrarse, los gráficos se ajustan al nuevo ancho
+erp.addEventListener("transitionend", (e) => { if (e.target === erp && e.propertyName === "grid-template-columns") redibujarQuieto(); });
 movil.addEventListener("change", ajustarMenu);
 ajustarMenu();
 
@@ -56,7 +67,7 @@ $("#exportar").addEventListener("click", (e) => {
 });
 
 let espera;
-window.addEventListener("resize", () => { clearTimeout(espera); espera = setTimeout(redibujar, 200); });
+window.addEventListener("resize", () => { clearTimeout(espera); espera = setTimeout(redibujarQuieto, 200); });
 window.addEventListener("hashchange", irA);
 
 /* ---------------- arranque ---------------- */
