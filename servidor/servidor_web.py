@@ -17,12 +17,14 @@ from __future__ import annotations
 
 import json
 import logging
+import gzip
 import logging.handlers
 import mimetypes
 import re
 import ssl
 import sys
 import threading
+from functools import lru_cache
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlsplit
 
@@ -43,6 +45,12 @@ DATA_HD = re.compile(r'data-hd="([^"]+)"')
 TAMANO_MAXIMO_REGISTRO = 16 * 1024
 mimetypes.add_type("image/avif", ".avif")
 mimetypes.add_type("text/javascript", ".js")
+COMPRIMIBLE = ("text/", "image/svg", "application/json")  # se envían con gzip (las fotos ya vienen comprimidas)
+
+
+@lru_cache(maxsize=64)
+def _gzip(cuerpo: bytes) -> bytes:
+    return gzip.compress(cuerpo, 6)
 mimetypes.add_type("font/ttf", ".ttf")
 
 
@@ -103,6 +111,18 @@ class Manejador(BaseHTTPRequestHandler):
         self.end_headers()
         if self.command != "HEAD":
             self.wfile.write(cuerpo)
+
+    def _enviar_recurso(self, cuerpo: bytes, tipo: str, cache: str | None = None, extra: dict | None = None) -> None:
+        """Páginas y archivos del sistema: gzip para texto y caché de un año si vienen versionados (?v=)."""
+        if cache is None:
+            cache = "public, max-age=31536000, immutable" if "v=" in urlsplit(self.path).query else "no-cache"
+        extra = dict(extra or {})
+        if tipo.startswith(COMPRIMIBLE) and len(cuerpo) > 1024:
+            extra["Vary"] = "Accept-Encoding"
+            if "gzip" in self.headers.get("Accept-Encoding", ""):
+                cuerpo = _gzip(cuerpo)
+                extra["Content-Encoding"] = "gzip"
+        self._enviar(200, cuerpo, tipo, cache, extra)
 
     def _json(self, estado: int, obj: dict) -> None:
         self._enviar(estado, json.dumps(obj, ensure_ascii=False).encode(), "application/json; charset=utf-8")
@@ -182,13 +202,14 @@ class Manejador(BaseHTTPRequestHandler):
             archivo = base / "index.html"  # cualquier otra dirección muestra el portal
         if archivo.suffix == ".html":
             html = self.app.versionar(archivo.read_text(encoding="utf-8"))
-            return self._enviar(200, html.encode("utf-8"), "text/html; charset=utf-8",
-                                extra=cabeceras_seguridad(html=True, https=self.con_https))
+            return self._enviar_recurso(html.encode("utf-8"), "text/html; charset=utf-8", "no-store",
+                                        cabeceras_seguridad(html=True, https=self.con_https))
         tipo = mimetypes.guess_type(archivo.name)[0] or "application/octet-stream"
         if tipo.startswith("text/") or tipo == "application/json":
             tipo += "; charset=utf-8"
-        cache = "no-cache" if archivo.suffix in (".css", ".js") else "public, max-age=86400"
-        self._enviar(200, archivo.read_bytes(), tipo, cache)
+        # Fotos y letra sin versión: un día de caché. CSS/JS sin versión: siempre se revalidan.
+        sin_version = None if archivo.suffix in (".css", ".js") else "public, max-age=86400"
+        self._enviar_recurso(archivo.read_bytes(), tipo, None if "v=" in urlsplit(self.path).query else sin_version)
 
 
 # ---------------------------------------------------------------- arranque

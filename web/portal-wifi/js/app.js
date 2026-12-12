@@ -48,8 +48,10 @@ const CONFIG = {
     dots.appendChild(b);
   });
 
-  // Carga la versión 4K (assets/img/4k/<data-hd>) si existe; si no, se queda la imagen normal
+  // Carga la versión 4K (assets/img/4k/<data-hd>) solo en pantallas grandes; en celulares basta la normal
+  const pantallaGrande = matchMedia("(min-width: 1200px)").matches && !navigator.connection?.saveData;
   function loadHd(i) {
+    if (!pantallaGrande) return;
     const s = slides[(i + slides.length) % slides.length];
     if (!s || !s.dataset.hd || s.dataset.hdState) return;
     s.dataset.hdState = "loading";

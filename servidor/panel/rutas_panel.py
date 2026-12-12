@@ -60,8 +60,8 @@ def _pagina(handler, panel, nombre: str) -> None:
     # ?v=<fecha> en CSS/JS para que el navegador nunca use una versión vieja
     html = re.sub(r'(src|href)="/admin/static/([^"?]+)"',
                   lambda m: f'{m.group(1)}="/admin/static/{m.group(2)}?v={int((web / m.group(2)).stat().st_mtime)}"', html)
-    handler._enviar(200, html.encode("utf-8"), "text/html; charset=utf-8",
-                    extra=cabeceras_seguridad(html=True, https=panel.con_https))
+    handler._enviar_recurso(html.encode("utf-8"), "text/html; charset=utf-8", "no-store",
+                            cabeceras_seguridad(html=True, https=panel.con_https))
 
 
 def _denegar(handler, panel, usuario, ruta: str, motivo: str):
@@ -79,7 +79,7 @@ def manejar_get(handler, panel, ruta: str) -> None:
         archivo = panel.carpeta_web / nombre
         if not re.fullmatch(r"[\w.-]+\.(css|js|svg)", nombre) or not archivo.is_file():  # sin rutas con ../
             return handler._enviar(404, b"Not found")
-        return handler._enviar(200, archivo.read_bytes(), TIPOS_ESTATICOS[archivo.suffix], "no-cache")
+        return handler._enviar_recurso(archivo.read_bytes(), TIPOS_ESTATICOS[archivo.suffix])
 
     if ruta in ("/admin/login", "/admin/login/"):
         if usuario:
