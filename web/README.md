@@ -14,3 +14,19 @@ Pantallas del sistema, en HTML, CSS y JavaScript. No dependen de internet ni de 
 | `panel-admin/` | Login y panel administrativo: resumen, antenas, clientes y usuarios | `https://<servidor>:8088/admin` |
 
 Las fotos de fondo del portal están en `portal-wifi/assets/img/`. Las versiones 4K van en `portal-wifi/assets/img/4k/` y solo se descargan en pantallas de 1200 px o más (en celulares basta la foto normal).
+
+## panel-admin/
+
+| Archivo | Qué hace |
+|---|---|
+| `login.html` · `login.css` · `login.js` | Pantalla de ingreso |
+| `panel.html` · `panel.css` | Estructura y estilos del panel |
+| `panel.js` | Entrada: menú plegable, periodo de trabajo y arranque |
+| `comun.js` | Estado, conexión con el servidor, formatos de fecha e íconos |
+| `modulos.js` | Módulos del menú y sus submódulos |
+| `navegacion.js` | Qué se muestra según la dirección (`#modulo/submodulo`) |
+| `cuenta.js` | Perfil, permisos por área y cambio de contraseña |
+| `inicio.js` · `antenas.js` · `clientes.js` · `usuarios.js` | Un archivo por módulo |
+| `graficos.js` | Gráficos SVG propios (sin librerías externas) |
+
+Los archivos JavaScript del panel son módulos (`import`/`export`): el navegador los carga solos a partir de `panel.js`.

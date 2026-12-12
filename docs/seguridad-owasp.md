@@ -20,7 +20,7 @@
 | A4 XXE | No se procesa XML: solo JSON | — | No aplica |
 | A5 Control de acceso | Permisos por área en el servidor, puertos separados, CSRF, sin rutas `../` | `panel/rutas_panel.py`, `servidor_web.py` | Aplicado |
 | A6 Configuración | Cabeceras de seguridad, servidor sin versión, errores genéricos, contraseña inicial obligatoria | `seguridad.py`, `servidor_web.py`, `panel/gestion_usuarios.py` | Aplicado |
-| A7 XSS | Escape de todo dato en pantalla, CSP sin scripts en línea | `web/panel-admin/panel.js`, `seguridad.py` | Aplicado |
+| A7 XSS | Escape de todo dato en pantalla, CSP sin scripts en línea | `web/panel-admin/*.js`, `seguridad.py` | Aplicado |
 | A8 Deserialización | Solo objetos JSON con tamaño máximo; nunca `pickle` | `servidor_web.py`, `panel/rutas_panel.py` | Aplicado |
 | A9 Componentes vulnerables | Sin librerías de terceros ni CDN; solo Python estándar | Todo el proyecto | Aplicado |
 | A10 Registro y monitoreo | Log en archivo rotativo, auditoría de ingresos, fallos, bloqueos, denegaciones y exportaciones | `servidor_web.py`, `panel/gestion_usuarios.py` | Aplicado |
@@ -109,7 +109,7 @@ El sistema **no procesa XML**: la comunicación con el navegador y con UniFi es 
 
 | Dónde | Qué se aplicó | Estado |
 |---|---|---|
-| `web/panel-admin/panel.js`, `graficos.js` | Todo dato que llega de la base se escapa (`esc()`) antes de mostrarse. | Correcto |
+| `web/panel-admin/*.js` | Todo dato que llega de la base se escapa (`esc()`) antes de mostrarse. | Correcto |
 | `web/portal-wifi/js/app.js` | Se usa `textContent` en lugar de `innerHTML` para los datos. | Correcto |
 | `seguridad.py` (CSP) | `script-src 'self'`: el navegador no ejecuta scripts en línea ni de otros sitios. | Correcto |
 | Prueba | Una antena llamada `<script>alert(1)</script>` se guarda y se muestra como texto. | Verificado |

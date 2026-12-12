@@ -15,15 +15,16 @@ salir de su carpeta (A5), HTTPS opcional en el panel (A3) y log en archivo rotat
 """
 from __future__ import annotations
 
+import gzip
 import json
 import logging
-import gzip
 import logging.handlers
 import mimetypes
 import re
 import ssl
 import sys
 import threading
+import zlib
 from functools import lru_cache
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlsplit
@@ -113,10 +114,16 @@ class Manejador(BaseHTTPRequestHandler):
             self.wfile.write(cuerpo)
 
     def _enviar_recurso(self, cuerpo: bytes, tipo: str, cache: str | None = None, extra: dict | None = None) -> None:
-        """Páginas y archivos del sistema: gzip para texto y caché de un año si vienen versionados (?v=)."""
+        """Páginas y archivos del sistema: caché de un año si vienen versionados (?v=), ETag para
+        revalidar los demás sin volver a descargarlos y gzip para el texto."""
         if cache is None:
             cache = "public, max-age=31536000, immutable" if "v=" in urlsplit(self.path).query else "no-cache"
         extra = dict(extra or {})
+        if cache != "no-store":
+            etag = f'"{zlib.crc32(cuerpo):08x}-{len(cuerpo):x}"'
+            extra["ETag"] = etag
+            if self.headers.get("If-None-Match") == etag:
+                return self._enviar(304, b"", tipo, cache, extra)
         if tipo.startswith(COMPRIMIBLE) and len(cuerpo) > 1024:
             extra["Vary"] = "Accept-Encoding"
             if "gzip" in self.headers.get("Accept-Encoding", ""):

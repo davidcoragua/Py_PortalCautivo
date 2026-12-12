@@ -6,12 +6,11 @@
  */
 /* =========================================================
    Mini librería de gráficos SVG (sin dependencias externas)
-   Graficos.area(), .barras(), .barrasH(), .dona(), .mapaCalor(), .spark()
+   import G from "./graficos.js" → G.area(), .barras(), .barrasH(), .dona(), .mapaCalor(), .spark()
    Guía visual de los sistemas del castillo: rejilla #E4E9F0, columnas con
    esquinas de 3px y los colores de gráficos en el orden de PALETA.
    ========================================================= */
-window.Graficos = (() => {
-  "use strict";
+const Graficos = (() => {
   const NS = "http://www.w3.org/2000/svg";
   const fmt = new Intl.NumberFormat("es-PE");
   // Colores de gráficos de la guía, usados siempre en este orden
@@ -193,7 +192,8 @@ window.Graficos = (() => {
   }
 
   /** Mapa de calor (HTML). filas: [{nombre, valores:[...]}], columnas: ["0h", ...] */
-  function mapaCalor(cont, filas, columnas, { titulos = columnas, sufijo = "conexiones" } = {}) {
+  // Con muchas columnas (24 horas) se rotula una de cada tres; con pocas (7 días), todas
+  function mapaCalor(cont, filas, columnas, { titulos = columnas, sufijo = "conexiones", cada = columnas.length > 12 ? 3 : 1 } = {}) {
     const max = Math.max(0, ...filas.flatMap((f) => f.valores));
     if (!max) return vacio(cont);
     const celda = (v) => {
@@ -202,7 +202,7 @@ window.Graficos = (() => {
       return `rgb(${mezcla(242, 0)}, ${mezcla(245, 76)}, ${mezcla(248, 148)})`;
     };
     cont.innerHTML = `<div class="calor" style="--cols:${columnas.length}">
-      <div></div>${columnas.map((c, i) => `<div class="calor__col">${i % 3 === 0 ? esc(c) : ""}</div>`).join("")}
+      <div></div>${columnas.map((c, i) => `<div class="calor__col">${i % cada === 0 ? esc(c) : ""}</div>`).join("")}
       ${filas.map((f) => `<div class="calor__fila" title="${esc(f.nombre)}">${esc(f.nombre)}</div>${f.valores.map((v, i) =>
         `<div class="calor__c${v / max > 0.55 ? " oscuro" : ""}" style="background:${celda(v)}" data-tip="${esc(f.nombre)} · ${esc(titulos[i])}|${fmt.format(v)} ${sufijo}">${v && v / max > 0.75 ? fmt.format(v) : ""}</div>`).join("")}`).join("")}
     </div>`;
@@ -219,3 +219,5 @@ window.Graficos = (() => {
 
   return { area, barras, barrasH, dona, mapaCalor, spark, PALETA, fmt, esc };
 })();
+
+export default Graficos;

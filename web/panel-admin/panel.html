@@ -12,7 +12,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Panel WiFi · El Castillo de Chancay</title>
   <link rel="icon" href="/admin/static/torre.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/admin/static/admin.css">
+  <link rel="stylesheet" href="/admin/static/panel.css">
 </head>
 <body>
 <!-- Misma estructura que el ERP del castillo: barra oscura (marca + menú) | barra superior | contenido -->
@@ -71,7 +71,7 @@
 
   <div class="cuerpo">
     <!-- Submódulos del módulo abierto -->
-    <aside class="sub" id="sub" aria-label="Submódulos" hidden>
+    <aside class="sub" id="sub" aria-label="Submódulos">
       <div class="sub__mod"><small>Módulo</small><b id="subModulo"></b></div>
       <nav class="sub__lista" id="subLista"></nav>
       <div class="sub__pie">Panel de Redes y Telecomunicaciones · El Castillo de Chancay</div>
@@ -329,7 +329,6 @@
   </form>
 </div>
 
-<script src="/admin/static/graficos.js"></script>
-<script src="/admin/static/panel.js"></script>
+<script type="module" src="/admin/static/panel.js"></script>
 </body>
 </html>
