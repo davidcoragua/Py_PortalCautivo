@@ -30,7 +30,7 @@ const SUBMODULOS = {
     ["Directorio", [
       { id: "todos", t: "Todos los clientes", ico: "personas", filtro: {} },
       { id: "frecuentes", t: "Más frecuentes", ico: "estrella", filtro: { orden: "visitas" }, sinContador: true },
-      { id: "promociones", t: "Aceptan promociones", ico: "megafono", filtro: { promos: "1" } }]],
+      { id: "promociones", t: "Con promociones", ico: "megafono", filtro: { promos: "1" } }]],
     ["Procedencia", [
       { id: "local", t: "Locales", ico: "casa", filtro: { tipo: "local" } },
       { id: "region", t: "Otras regiones", ico: "mapa", filtro: { tipo: "region" } },

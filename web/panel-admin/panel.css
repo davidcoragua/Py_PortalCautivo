@@ -135,7 +135,8 @@ svg { flex: none; }
 .sub__plegar { position: absolute; top: 10px; right: 8px; width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 7px; background: none; color: var(--faint); cursor: pointer; transition: background .12s, color .12s; }
 .sub__plegar:hover { background: var(--surface-2); color: var(--ink); }
 .sub__plegar svg { width: 16px; height: 16px; transition: transform .3s ease; }
-.sub nav { padding: 8px; display: grid; gap: 1px; }
+/* La columna no crece con nombres largos: así los contadores no se salen por la derecha */
+.sub nav { padding: 8px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
 .sub p { margin: 10px 8px 4px; font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--faint); font-weight: 700; }
 .sub a { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px; border-radius: 6px; color: var(--muted); text-decoration: none; font-weight: 600; white-space: nowrap; transition: background .12s, color .12s; }
 .sub a svg { width: 15px; height: 15px; }
