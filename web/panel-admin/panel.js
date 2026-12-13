@@ -71,6 +71,9 @@ erp.addEventListener("transitionend", (e) => { if (e.target === erp && e.propert
 movil.addEventListener("change", ajustarMenu);
 ajustarMenu();
 
+// «Regresar al Reino»: abre el Panel del Reino (ERP, puerto 8090) en el mismo equipo o servidor desde el que se entró
+$("#irReino").href = `${location.protocol}//${location.hostname}:8090/admin/`;
+
 $("#exportar").addEventListener("click", (e) => {
   e.preventDefault();
   location.href = `/admin/exportar.csv?desde=${estado.desde}&hasta=${estado.hasta}`;
