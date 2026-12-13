@@ -76,7 +76,7 @@ $("#irReino").href = `${location.protocol}//${location.hostname}:8090/admin/`;
 
 $("#exportar").addEventListener("click", (e) => {
   e.preventDefault();
-  location.href = `/admin/exportar.csv?desde=${estado.desde}&hasta=${estado.hasta}`;
+  location.href = `/admin/exportar.xlsx?desde=${estado.desde}&hasta=${estado.hasta}`;
 });
 
 let espera;

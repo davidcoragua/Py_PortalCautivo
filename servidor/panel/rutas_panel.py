@@ -21,11 +21,13 @@ from urllib.parse import parse_qs, urlsplit
 
 from ..seguridad import cabeceras_seguridad
 from .autenticacion import DURACION_MAXIMA_SESION
+from .exportacion import libro_visitas
 from .gestion_usuarios import AREAS
 from .metricas import rango_fechas
 
 COOKIE = "castillo_admin"
 TAMANO_MAXIMO_JSON = 4096
+TIPO_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 TIPOS_ESTATICOS = {".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml"}
 
 
@@ -116,11 +118,15 @@ def manejar_get(handler, panel, ruta: str) -> None:
     if m:
         datos = panel.metricas.cliente(int(m.group(1)))
         return handler._json(200, datos) if datos else handler._json(404, {"ok": False, "error": "Cliente no encontrado"})
-    if ruta == "/admin/exportar.csv":
+    if ruta == "/admin/exportar.xlsx":
         d, h = rango_fechas(qs)
+        try:
+            libro = libro_visitas(panel.bd, panel.metricas, d, h, usuario["nombre"])
+        except ImportError:   # falta instalar openpyxl: python -m pip install -r requirements.txt
+            return handler._json(503, {"ok": False, "error": "Falta instalar openpyxl en el servidor (requirements.txt)."})
         panel.auditoria.registrar("exportacion", f"Excel de visitas {d} a {h}", handler._ip(), usuario)
-        return handler._enviar(200, panel.bd.exportar_csv(d, h), "text/csv; charset=utf-8", extra={
-            "Content-Disposition": f'attachment; filename="clientes-wifi-{d}-a-{h}.csv"'})
+        return handler._enviar(200, libro, TIPO_XLSX, extra={
+            "Content-Disposition": f'attachment; filename="Portal_WiFi_CHBD001_{d}_a_{h}.xlsx"'})
     handler._json(404, {"ok": False, "error": "No encontrado"})
 
 

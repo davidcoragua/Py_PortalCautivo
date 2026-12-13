@@ -160,6 +160,8 @@ class Manejador(BaseHTTPRequestHandler):
                 consulta = urlsplit(self.path).query
                 return self._enviar(302, extra={"Location": ruta + "/" + ("?" + consulta if consulta else "")})
             return self._estatico(ruta)
+        except ConnectionError:   # el navegador cerró la conexión (cambió de página o canceló una descarga)
+            return
         except Exception:  # noqa: BLE001 — el detalle va al log; al usuario, un mensaje genérico
             log.exception("Error atendiendo %s", self.path[:200])
             self._json(500, {"ok": False, "error": "Error interno"})
@@ -175,6 +177,8 @@ class Manejador(BaseHTTPRequestHandler):
             if ruta == "/api/registro" and self.modo != "panel":
                 return self._registro()
             return self._enviar(405, b"Method not allowed")
+        except ConnectionError:
+            return
         except Exception:  # noqa: BLE001
             log.exception("Error en %s", ruta[:200])
             self._json(500, {"ok": False, "error": "Error interno. Inténtalo de nuevo."})

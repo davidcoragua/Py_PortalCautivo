@@ -50,7 +50,7 @@ Este documento usa el **OWASP Top 10 2017** como lista de revisión. Cada riesgo
 | `acceso_datos.py`, `panel/*.py` | Todas las sentencias SQL usan parámetros `?`. Los fragmentos fijos (filtro de fechas, ORDER BY) son constantes o salen de una lista cerrada. | Correcto |
 | `validacion_formulario.py` | Listas blancas: nombres solo con letras, DNI `\d{8}`, CE `\d{9,12}`, pasaporte alfanumérico, MAC con formato fijo y procedencia entre 3 valores permitidos. | Correcto |
 | `panel/metricas.py` (buscador) | El texto se escapa para `LIKE` (`%`, `_`) y viaja como parámetro. | Correcto |
-| `acceso_datos.py` (Excel) | Las celdas que empiezan con `= + - @` se neutralizan (inyección CSV). | Correcto |
+| `panel/exportacion.py` (Excel) | Las celdas que empiezan con `= + - @` se neutralizan (inyección de fórmulas). | Correcto |
 | `seguridad.py` → `para_log()` | El texto del usuario se limpia antes de escribirlo en el log, para que nadie pueda falsificar líneas. | Correcto |
 | Sistema operativo | El sistema no ejecuta comandos del sistema operativo. | No aplica |
 

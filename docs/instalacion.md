@@ -12,7 +12,13 @@ Necesitas:
 - Una PC o mini-PC en la misma red que la consola UniFi, con **IP fija**.
 - **Python 3.10 o superior**.
 
-En la carpeta del proyecto:
+En la carpeta del proyecto, instala la librería del Excel (la misma que usan el ERP y el Inventario TI):
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+Y crea la configuración:
 
 ```bash
 copy .env.example .env

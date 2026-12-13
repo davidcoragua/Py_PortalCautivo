@@ -6,7 +6,7 @@
 -->
 # servidor/
 
-Código Python del portal WiFi «El Rey Invita» y del panel administrativo. Usa solo la librería estándar.
+Código Python del portal WiFi «El Rey Invita» y del panel administrativo. Usa la librería estándar y `openpyxl` para exportar a Excel (`requirements.txt`).
 
 ```bash
 python -m servidor                     # inicia el portal (puerto 80) y el panel (puerto 8088)

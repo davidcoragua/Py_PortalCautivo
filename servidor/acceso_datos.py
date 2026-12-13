@@ -9,9 +9,6 @@ OWASP A1: todas las sentencias usan parámetros (?). A3: el Excel neutraliza fó
 """
 from __future__ import annotations
 
-import csv
-import io
-import re
 import sqlite3
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
@@ -20,7 +17,6 @@ from pathlib import Path
 from .validacion_formulario import Registro
 
 ESQUEMA = Path(__file__).resolve().parent.parent / "base-de-datos" / "BD_CH_PortalCautivo.sql"
-LIMA = timezone(timedelta(hours=-5))  # Perú no usa horario de verano
 
 
 def ahora_utc() -> str:
@@ -117,43 +113,3 @@ class AccesoDatos:
         with self.conexion() as c:
             c.execute("UPDATE TB_CH_PR_CHBD001_VISITA SET estado = ?, error = ?, expira_en = ? WHERE id = ?",
                       (estado, (error or "")[:300] or None, expira, visita_id))
-
-    # ------------------------------------------------------------------ exportación
-    def exportar_csv(self, desde: str | None = None, hasta: str | None = None) -> bytes:
-        """CSV con BOM y separador ';' para que Excel (configuración Perú) lo abra directo."""
-        columnas = [
-            ("inicio_en", "Fecha (Lima)"), ("nombre", "Nombre"), ("apellido", "Apellido"),
-            ("tipo_documento", "Tipo doc."), ("numero_documento", "Documento"), ("correo", "Correo"),
-            ("celular", "Celular"), ("procedencia_tipo", "Tipo procedencia"), ("procedencia", "Procedencia"),
-            ("acepta_promociones", "Acepta promociones"), ("total_visitas", "Visitas totales"),
-            ("mac_dispositivo", "MAC dispositivo"), ("mac_punto_acceso", "MAC antena"),
-            ("nombre_punto_acceso", "Antena"), ("ssid", "SSID"), ("ip", "IP"),
-            ("minutos_otorgados", "Minutos"), ("estado", "Estado"),
-        ]
-        buf = io.StringIO()
-        w = csv.writer(buf, delimiter=";", lineterminator="\r\n")
-        w.writerow([t for _, t in columnas])
-        with self.conexion() as c:
-            if desde and hasta:  # rango en hora de Lima
-                filas = c.execute("SELECT * FROM VW_CH_PR_CHBD001_REGISTRO_VISITA WHERE date(inicio_en, '-5 hours') BETWEEN ? AND ? "
-                                  "ORDER BY visita_id DESC", (desde, hasta))
-            else:
-                filas = c.execute("SELECT * FROM VW_CH_PR_CHBD001_REGISTRO_VISITA ORDER BY visita_id DESC")
-            for fila in filas:
-                w.writerow([_celda(k, fila[k]) for k, _ in columnas])
-        return ("﻿" + buf.getvalue()).encode("utf-8")
-
-
-def _celda(clave: str, valor) -> str:
-    if valor is None:
-        return ""
-    if clave == "inicio_en":
-        dt = datetime.strptime(valor, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).astimezone(LIMA)
-        return dt.strftime("%d/%m/%Y %H:%M")
-    if clave == "acepta_promociones":
-        return "SI" if valor else "NO"
-    if clave == "celular":
-        m = re.fullmatch(r"\+(591|593|595|598|51|54|55|56|57|34|52|58|1)(\d+)", str(valor))
-        return f"(+{m.group(1)}) {m.group(2)}" if m else f"(+) {str(valor)[1:]}"
-    s = str(valor)
-    return "'" + s if s[:1] in ("=", "+", "-", "@", "\t", "\r") else s  # evita fórmulas en Excel

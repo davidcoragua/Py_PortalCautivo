@@ -9,7 +9,7 @@
 Portal de registro para la red WiFi de invitados **«El Rey Invita»** del castillo, integrado con **UniFi**, y
 **panel administrativo** con métricas de visitantes, antenas y clientes.
 
-- **Servidor:** Python, solo con la librería estándar. No hay que instalar paquetes.
+- **Servidor:** Python con la librería estándar más `openpyxl` para el Excel (`python -m pip install -r requirements.txt`).
 - **Base de datos:** **BD_CH_PortalCautivo** (código **CHBD001**) en SQLite.
 - **Pantallas:** HTML, CSS y JavaScript, sin dependencias externas. Funcionan aunque no haya internet.
 
