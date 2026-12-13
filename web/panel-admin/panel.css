@@ -46,8 +46,8 @@ svg { flex: none; }
 .erp { --w-riel: 56px; --w-sub: 212px; display: grid; grid-template-columns: var(--w-riel) var(--w-sub) minmax(0, 1fr); grid-template-rows: 56px minmax(0, 1fr); height: 100vh; transition: grid-template-columns .3s cubic-bezier(.4, 0, .2, 1); }
 .erp.riel-ab { --w-riel: 224px; }
 .erp.sub-min { --w-sub: 56px; }
-.erp.sin-sub, .erp.sub-unico { --w-sub: 0px; }
-.erp.sin-sub .sub, .erp.sub-unico .sub { visibility: hidden; }
+.erp.sin-sub { --w-sub: 0px; }
+.erp.sin-sub .sub { visibility: hidden; }
 .marca { grid-row: 1; grid-column: 1; }
 .riel { grid-row: 2; grid-column: 1; }
 .barra { grid-row: 1; grid-column: 2 / -1; }
@@ -58,11 +58,11 @@ svg { flex: none; }
 .marca { position: relative; display: block; height: 56px; overflow: hidden; background: var(--azul-950); text-decoration: none; }
 .marca::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 1px; background: rgba(255,255,255,.08); }
 .marca__ico { position: absolute; left: 15px; top: 13px; width: 26px; height: 30px; transition: opacity .2s; }
-.marca__logo { position: absolute; left: 18px; top: 0; height: 56px; display: flex; align-items: center; gap: 11px; transition: opacity .2s; white-space: nowrap; }
-.marca__logo img { height: 30px; width: auto; display: block; }
+.marca__logo { position: absolute; left: 16px; top: 0; height: 56px; display: flex; align-items: center; gap: 10px; transition: opacity .2s; white-space: nowrap; }
+.marca__logo img { height: 26px; width: auto; display: block; }
 .marca__div { width: 1px; height: 30px; background: rgba(255,255,255,.22); }
 /* Mismo dorado, peso y mayúsculas que «Panel del Reino». «TELECOMUNICACIONES» es más largo:
-   a 10.5 px no entra en los 95 px libres de la barra, por eso va en 8 px y sin espaciado extra */
+   va en 8 px sin espaciado extra y con el logo a 26 px, para que quede con aire dentro de los 224 px */
 .marca__txt { color: #D4A24C; font: 700 8px/1.3 var(--sans); letter-spacing: 0; text-transform: uppercase; }
 .marca:focus-visible { outline: 2px solid var(--turquesa); outline-offset: -4px; }
 .erp.riel-ab .marca__ico, .erp:not(.riel-ab) .marca__logo { opacity: 0; visibility: hidden; }
@@ -444,9 +444,9 @@ code { font: 600 12px var(--sans); font-variant-numeric: tabular-nums; color: va
 /* ---------- Responsive ---------- */
 @media (max-width: 1200px) { .s8, .s7, .s5, .s4 { grid-column: span 12; } }
 @media (max-width: 900px) {
-  .erp, .erp.riel-ab, .erp.sub-min, .erp.sin-sub, .erp.sub-unico { grid-template-columns: 56px minmax(0, 1fr); }
+  .erp, .erp.riel-ab, .erp.sub-min, .erp.sin-sub { grid-template-columns: 56px minmax(0, 1fr); }
   .sub { position: fixed; left: 56px; top: 56px; bottom: 0; width: 220px; z-index: 45; box-shadow: 10px 0 30px rgba(45,63,84,.15); }
-  .erp.sin-sub .sub, .erp.sub-unico .sub { display: none; }
+  .erp.sin-sub .sub { display: none; }
   .buscar { flex: none; width: 36px; padding: 0; justify-content: center; } .buscar__txt, .buscar kbd { display: none; }
   .kpis { grid-template-columns: 1fr 1fr; }
   .sub__plegar { display: none; }

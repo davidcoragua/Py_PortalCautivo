@@ -42,8 +42,6 @@ export function irA() {
   estado.sub = sub.id;
 
   aplicarAcento();
-  // Un módulo de una sola sección no necesita submenú (0 px), igual que el ERP
-  $("#erp").classList.toggle("sub-unico", subs.length < 2);
   mostrarSecciones();
   pintarEncabezado(sub);
   pintarSubmodulos();

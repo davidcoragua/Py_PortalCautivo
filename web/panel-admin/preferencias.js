@@ -14,7 +14,4 @@
   if (movil || leer("menu") === "0") erp.classList.remove("riel-ab");
   if (!movil && leer("sub") === "0") erp.classList.add("sub-min");
   if (movil) erp.classList.add("sin-sub");
-  // Inicio tiene una sola sección: sin submenú desde el primer momento
-  var modulo = location.hash.slice(1).split("/")[0] || "resumen";
-  if (modulo === "resumen") erp.classList.add("sub-unico");
 })();
