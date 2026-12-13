@@ -15,7 +15,7 @@ const Graficos = (() => {
   const fmt = new Intl.NumberFormat("es-PE");
   // Colores de gráficos de la guía, usados siempre en este orden
   const PALETA = ["#004C94", "#3C93FA", "#0FA69D", "#73CC80", "#006ECF", "#00D4C6", "#028183", "#52647A"];
-  const REJILLA = "#e4e9f0";
+  const REJILLA = "#e2e8ef";   // misma línea que el ERP
 
   function el(tag, attrs = {}, padre) {
     const n = document.createElementNS(NS, tag);

@@ -19,8 +19,9 @@ Las fotos de fondo del portal están en `portal-wifi/assets/img/`. Las versiones
 
 | Archivo | Qué hace |
 |---|---|
-| `login.html` · `login.css` · `login.js` | Pantalla de ingreso |
-| `panel.html` · `panel.css` | Estructura y estilos del panel |
+| `login.html` · `login.css` · `login.js` | Pantalla de ingreso (copia del login del Py_ERP) |
+| `panel.html` · `panel.css` | Estructura y estilos del panel: mismo modelo de interfaz del Py_ERP (letras, medidas, colores, efectos y animaciones) |
+| `preferencias.js` | Aplica la barra y las secciones abiertas o plegadas antes de pintar la página |
 | `panel.js` | Entrada: menú plegable, periodo de trabajo y arranque |
 | `comun.js` | Estado, conexión con el servidor, formatos de fecha e íconos |
 | `modulos.js` | Módulos del menú y sus submódulos |
@@ -30,3 +31,5 @@ Las fotos de fondo del portal están en `portal-wifi/assets/img/`. Las versiones
 | `graficos.js` | Gráficos SVG propios (sin librerías externas) |
 
 Los archivos JavaScript del panel son módulos (`import`/`export`): el navegador los carga solos a partir de `panel.js`.
+
+Letras: `portal-wifi/assets/fonts/` tiene Manrope (todo el sistema) y Prata (saludos), en versión liviana `.woff` con los caracteres del español; los `.ttf`/originales y sus licencias OFL quedan junto a ellas.

@@ -41,9 +41,13 @@ export function irA() {
   const sub = sigueIgual ? subs.find((s) => s.id === anterior.sub) : subs.find((s) => s.id === extra) || subs[0];
   estado.sub = sub.id;
 
+  aplicarAcento();
   mostrarSecciones();
   pintarEncabezado(sub);
   pintarSubmodulos();
+  // Como en el ERP: al cambiar de módulo el contenido entra en cascada; al cambiar de sección, un fundido
+  const otroModulo = estado.vista !== anterior.vista || !anterior.sub;   // también al abrir el panel
+  animarEntrada(otroModulo ? "entra-mod" : sub.id !== anterior.sub && !fichaId ? "entra-sec" : "");
 
   if (estado.vista === "clientes" && (anterior.vista !== "clientes" || anterior.sub !== sub.id)) clientes.aplicarFiltros(sub.filtro);
   if (!fichaId || !estado.cargado[estado.vista]) recargar();
@@ -61,23 +65,52 @@ function mostrarSecciones() {
   });
 }
 
+// El color del módulo tiñe la sección activa y los acentos (igual que el ERP)
+function aplicarAcento() {
+  const color = $(`.riel__mods a[data-vista=${estado.vista}]`).style.getPropertyValue("--c").trim();
+  document.documentElement.style.setProperty("--acento", color);
+  document.documentElement.style.setProperty("--acento-soft", color + "1f");
+}
+
+function animarEntrada(tipo) {
+  for (const el of [$("#vista"), $("#sub")]) {
+    el.classList.remove("entra-mod", "entra-sec");
+    if (!tipo || (el.id === "sub" && tipo !== "entra-mod")) continue;
+    void el.offsetWidth;   // reinicia la animación
+    el.classList.add(tipo);
+  }
+}
+
+const saludo = () => {
+  const hora = Number(new Intl.DateTimeFormat("es-PE", { hour: "numeric", hourCycle: "h23", timeZone: "America/Lima" }).format(new Date()));
+  return hora < 12 ? "buenos días" : hora < 19 ? "buenas tardes" : "buenas noches";
+};
+
 function pintarEncabezado(sub) {
   const { titulo, lema } = MODULOS[estado.vista];
-  $("#titulo").textContent = estado.vista === "clientes" ? titulo : sub.t;
+  const inicio = estado.vista === "resumen";
+  // Inicio saluda en Prata, como el ERP; los demás módulos muestran el nombre de la sección
+  $("#titulo").textContent = inicio ? `Hola, ${saludo()}, ${estado.yo?.nombre || ""}` : estado.vista === "clientes" ? titulo : sub.t;
+  $("#titulo").classList.toggle("prata", inicio);
   $("#subtitulo").textContent = lema;
-  $("#cabIco").innerHTML = ico(sub.ico);
-  $(".migas").innerHTML = `<li>Panel WiFi</li><li>${esc(titulo)}</li><li>${esc(sub.t)}</li>`;
+  $("#migas").innerHTML = `<li>${esc(titulo)}</li>${inicio ? "" : `<li>${esc(sub.t)}</li>`}`;
   document.title = `${sub.t} · ${titulo} · Panel WiFi · El Castillo de Chancay`;
 }
 
+/** Secciones del módulo: cabecera con «Módulo», grupos y enlaces, y el botón para plegarlas a solo íconos. */
 function pintarSubmodulos() {
-  const color = $(`.riel__mods a[data-vista=${estado.vista}]`).style.getPropertyValue("--c");
-  $("#subModulo").innerHTML = `<i style="background:${color}"></i>${esc(MODULOS[estado.vista].titulo)}`;
-  $("#subLista").innerHTML = gruposDe(estado.vista).map(([grupo, items]) =>
-    (grupo ? `<small>${esc(grupo)}</small>` : "") + items.map((i) => {
-      const n = leerContador(estado.vista, i.id);
-      const activo = i.id === estado.sub ? ' class="activo" aria-current="page"' : "";
-      return `<a href="#${estado.vista}/${i.id}"${activo}>${ico(i.ico)}<span>${esc(i.t)}</span>${n ? `<em>${n}</em>` : ""}</a>`;
-    }).join("")).join("");
+  const plegada = $("#erp").classList.contains("sub-min");
+  const accion = plegada ? "Mostrar secciones" : "Ocultar secciones";
+  $("#sub").innerHTML = `
+    <div class="sub__cab"><small>Módulo</small><b>${esc(MODULOS[estado.vista].titulo)}</b>
+      <button class="sub__plegar" type="button" data-tip="${accion}" aria-label="${accion}" aria-expanded="${!plegada}">${ico("plegar")}</button></div>
+    <nav>${gruposDe(estado.vista).map(([grupo, items]) =>
+      (grupo ? `<p>${esc(grupo)}</p>` : "") + items.map((i) => {
+        const n = leerContador(estado.vista, i.id);
+        const activo = i.id === estado.sub ? ' class="activo" aria-current="page"' : "";
+        return `<a href="#${estado.vista}/${i.id}"${activo} data-tip="${esc(i.t)}">${ico(i.ico)}<span>${esc(i.t)}</span>${n ? `<em>${n}</em>` : ""}</a>`;
+      }).join("")).join("")}</nav>
+    <div class="sub__pie">Panel de Redes y Telecomunicaciones · El Castillo de Chancay</div>`;
 }
+export const repintarSubmodulos = pintarSubmodulos;
 alCambiarContadores(pintarSubmodulos);

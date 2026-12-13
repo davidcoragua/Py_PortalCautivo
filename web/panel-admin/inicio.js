@@ -6,7 +6,7 @@
  */
 /* Módulo «Inicio» → «Resumen general»: indicadores y gráficos del periodo. */
 import {
-  G, $, fmt, esc, estado, api, cargarEn, conPeriodo, delta, hace, ico, iniciales, porcentaje,
+  G, $, fmt, esc, estado, api, cargarEn, conPeriodo, delta, hace, iniciales, porcentaje,
   fCorta, diaConFecha, rangoHora, COLORES, TIPO_TXT, DIAS, DIAS_LARGO, LUNES_A_DOMINGO,
 } from "./comun.js";
 import { pintarCalor } from "./antenas.js";
@@ -37,12 +37,11 @@ export function redibujar() {
   if (estado.ultimasAntenas) pintarCalor(estado.ultimasAntenas, "#g-calor-resumen");
 }
 
-// Indicador compacto: ícono + título, cifra con mini línea (serie) o barra de % (pct), y nota al pie
-function kpi({ titulo, icono, valor, sufijo = "", serie, pct, nota, acento, tono = "" }) {
-  const grafico = serie ? G.spark(serie, acento)
-    : pct != null ? `<span class="kpi__barra"><small>${pct}%</small><i><b style="width:${Math.min(pct, 100)}%;background:${acento}"></b></i></span>` : "";
-  return `<div class="kpi" style="--acento:${acento}">
-    <span class="kpi__t"><span class="kpi__ico ${tono}">${ico(icono)}</span>${titulo}</span>
+// Indicador del ERP: título, cifra, mini línea (serie) o barra de porcentaje (pct), y nota con la variación
+function kpi({ titulo, valor, sufijo = "", serie, pct, nota, color }) {
+  const grafico = serie ? G.spark(serie, color)
+    : pct != null ? `<span class="kpi__barra"><i><b style="width:${Math.min(pct, 100)}%;background:${color}"></b></i><small>${pct}%</small></span>` : "";
+  return `<div class="kpi"><span class="kpi__t">${titulo}</span>
     <span class="kpi__v">${valor}<small>${sufijo}</small></span>${grafico}
     <span class="kpi__d">${nota}</span></div>`;
 }
@@ -93,19 +92,15 @@ function pintarIndicadores(d) {
   const visitasPorCliente = k.visitantes ? (k.visitas / k.visitantes).toLocaleString("es-PE", { maximumFractionDigits: 1 }) : "0";
   const visitasDia = d.serie.map((s) => s.visitas);
   $("#kpis").innerHTML = [
-    { titulo: "Conexiones al WiFi", icono: "grafico", valor: fmt.format(k.visitas), serie: visitasDia, acento: G1,
-      nota: `${delta(k.visitas, p.visitas)}vs. ${fCorta(d.rango.previoDesde)} – ${fCorta(d.rango.previoHasta)}` },
-    { titulo: "Clientes únicos", icono: "personas", valor: fmt.format(k.visitantes), serie: visitasDia, acento: G2, tono: "t2",
-      nota: `${delta(k.visitantes, p.visitantes)}${visitasPorCliente} visitas c/u` },
-    { titulo: "Clientes nuevos", icono: "usuario", valor: fmt.format(k.nuevos), serie: d.serie.map((s) => s.nuevos), acento: G3, tono: "t3",
-      nota: `${delta(k.nuevos, p.nuevos)}primera visita` },
-    { titulo: "Regresaron", icono: "estrella", valor: fmt.format(k.recurrentes), pct: porcentaje(k.recurrentes, k.visitantes), acento: G7, tono: "t3",
-      nota: "de los clientes del periodo" },
-    { titulo: "Aceptan promociones", icono: "megafono", valor: fmt.format(k.promociones), pct: pctPromo, acento: G4, tono: "t4",
-      nota: `${delta(pctPromo, porcentaje(p.promociones, p.visitantes))}contactos para marketing` },
-    { titulo: "Extranjeros", icono: "avion", valor: fmt.format(k.extranjeros), pct: porcentaje(k.extranjeros, k.visitantes), acento: G2, tono: "t2",
-      nota: "con carné o pasaporte" },
-    { titulo: "Antenas activas", icono: "antena", valor: fmt.format(antenasActivas), sufijo: `/${fmt.format(d.puntosAcceso.length)}`,
-      pct: porcentaje(antenasActivas, d.puntosAcceso.length), acento: G1, nota: "con conexiones en el periodo" },
+    { titulo: "Conexiones al WiFi", valor: fmt.format(k.visitas), serie: visitasDia, color: G1,
+      nota: `${delta(k.visitas, p.visitas)} vs. ${fCorta(d.rango.previoDesde)} – ${fCorta(d.rango.previoHasta)}` },
+    { titulo: "Clientes únicos", valor: fmt.format(k.visitantes), serie: visitasDia, color: G2,
+      nota: `${delta(k.visitantes, p.visitantes)} ${visitasPorCliente} visitas c/u` },
+    { titulo: "Clientes nuevos", valor: fmt.format(k.nuevos), serie: d.serie.map((s) => s.nuevos), color: G3,
+      nota: `${delta(k.nuevos, p.nuevos)} ${fmt.format(k.recurrentes)} regresaron` },
+    { titulo: "Aceptan promociones", valor: fmt.format(k.promociones), pct: pctPromo, color: G4,
+      nota: `${delta(pctPromo, porcentaje(p.promociones, p.visitantes))} contactos para marketing` },
+    { titulo: "Antenas activas", valor: fmt.format(antenasActivas), sufijo: `/${fmt.format(d.puntosAcceso.length)}`,
+      pct: porcentaje(antenasActivas, d.puntosAcceso.length), color: G1, nota: `${fmt.format(k.extranjeros)} visitantes extranjeros` },
   ].map(kpi).join("");
 }

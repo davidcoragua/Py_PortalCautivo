@@ -4,12 +4,14 @@
  * Desarrollado por: David Coragua
  * Versión: V1.0
  *
- * Se ejecuta antes de pintar la página: aplica el menú abierto o cerrado que la persona dejó
- * la última vez, para que no aparezca abierto y luego se cierre (parpadeo).
+ * Se ejecuta antes de pintar la página: aplica la barra abierta o cerrada y las secciones
+ * plegadas o no, como la persona las dejó, para que nada aparezca y luego cambie (parpadeo).
  */
 (function () {
   var erp = document.getElementById("erp");
-  var cerrado;
-  try { cerrado = localStorage.getItem("panel.menu") === "0"; } catch (_) { cerrado = false; }
-  if (cerrado || matchMedia("(max-width: 900px)").matches) erp.classList.remove("riel-ab");
+  var movil = matchMedia("(max-width: 900px)").matches;
+  var leer = function (k) { try { return localStorage.getItem("panel." + k); } catch (_) { return null; } };
+  if (movil || leer("menu") === "0") erp.classList.remove("riel-ab");
+  if (!movil && leer("sub") === "0") erp.classList.add("sub-min");
+  if (movil) erp.classList.add("sin-sub");
 })();

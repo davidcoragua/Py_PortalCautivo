@@ -14,7 +14,7 @@
  */
 import { $, $$, estado, api, hoyLima, sumarDias } from "./comun.js";
 import { iniciarCuenta, abrirModalClave } from "./cuenta.js";
-import { irA, recargar, redibujar } from "./navegacion.js";
+import { irA, recargar, redibujar, repintarSubmodulos } from "./navegacion.js";
 
 /** Redibuja los gráficos al nuevo ancho sin animarlos, para que no parpadeen. */
 function redibujarQuieto() {
@@ -23,7 +23,7 @@ function redibujarQuieto() {
   requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove("quieto")));
 }
 
-/* ---------------- menú lateral plegable ---------------- */
+/* ---------------- barra oscura y secciones plegables (igual que el ERP) ---------------- */
 const erp = $("#erp"), btnMenu = $("#btnRiel"), movil = matchMedia("(max-width: 900px)");
 const sinAnimacion = matchMedia("(prefers-reduced-motion: reduce)");
 const leerPref = (k) => { try { return localStorage.getItem("panel." + k); } catch (_) { return null; } };
@@ -31,13 +31,36 @@ const guardarPref = (k, v) => { try { localStorage.setItem("panel." + k, v); } c
 
 function ajustarMenu() {
   erp.classList.toggle("riel-ab", !movil.matches && leerPref("menu") !== "0");
-  btnMenu.setAttribute("aria-expanded", String(erp.classList.contains("riel-ab")));
+  erp.classList.toggle("sub-min", !movil.matches && leerPref("sub") === "0");
+  erp.classList.toggle("sin-sub", movil.matches);
+  btnMenu.setAttribute("aria-expanded", String(movil.matches ? false : erp.classList.contains("riel-ab")));
 }
+// Escritorio: el botón abre o cierra la barra oscura. Celular: muestra u oculta las secciones.
 btnMenu.addEventListener("click", () => {
+  if (movil.matches) {
+    const oculto = erp.classList.toggle("sin-sub");
+    btnMenu.setAttribute("aria-expanded", String(!oculto));
+    return;
+  }
   const abierto = erp.classList.toggle("riel-ab");
   btnMenu.setAttribute("aria-expanded", String(abierto));
   guardarPref("menu", abierto ? "1" : "0");
   if (sinAnimacion.matches) redibujarQuieto();  // sin transición no llega «transitionend»
+});
+// Las secciones del módulo se pliegan a solo íconos; se recuerda la preferencia
+let finAnimacionSub;
+$("#sub").addEventListener("click", (e) => {
+  if (e.target.closest(".sub__plegar")) {
+    const plegada = erp.classList.toggle("sub-min");
+    guardarPref("sub", plegada ? "0" : "1");
+    erp.classList.add("sub-anim");
+    clearTimeout(finAnimacionSub);
+    finAnimacionSub = setTimeout(() => erp.classList.remove("sub-anim"), 450);
+    repintarSubmodulos();
+    if (sinAnimacion.matches) redibujarQuieto();
+  } else if (movil.matches && e.target.closest("a")) {
+    erp.classList.add("sin-sub");
+  }
 });
 // Cuando el menú termina de abrirse o cerrarse, los gráficos se ajustan al nuevo ancho
 erp.addEventListener("transitionend", (e) => { if (e.target === erp && e.propertyName === "grid-template-columns") redibujarQuieto(); });
