@@ -40,7 +40,7 @@ from .seguridad import cabeceras_seguridad
 log = logging.getLogger("portal")
 
 PREFIJO_UNIFI = re.compile(r"^/guest/s/[^/]+")   # UniFi envía a /guest/s/<sitio>/
-EXT_RECURSO = re.compile(r"\.(jpe?g|png|webp|avif|svg|ico|css|js|json|txt|ttf)$", re.IGNORECASE)
+EXT_RECURSO = re.compile(r"\.(jpe?g|png|webp|avif|svg|ico|css|js|json|txt|ttf|woff)$", re.IGNORECASE)
 REF_VERSIONABLE = re.compile(r"""(["'(])((?:css|js|assets/img)/[^"'()?]+\.(?:css|js|jpe?g|png|webp|avif))(?=["')])""")
 DATA_HD = re.compile(r'data-hd="([^"]+)"')
 TAMANO_MAXIMO_REGISTRO = 16 * 1024
@@ -53,6 +53,7 @@ COMPRIMIBLE = ("text/", "image/svg", "application/json")  # se envían con gzip 
 def _gzip(cuerpo: bytes) -> bytes:
     return gzip.compress(cuerpo, 6)
 mimetypes.add_type("font/ttf", ".ttf")
+mimetypes.add_type("font/woff", ".woff")
 
 
 class Aplicacion:

@@ -28,13 +28,14 @@
   --muted:     #7b6450;
 
   --radius: 22px;
-  --serif: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Times New Roman", serif;
-  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --sans: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --ease-bounce: cubic-bezier(.34, 1.56, .64, 1);
   --ease-out: cubic-bezier(.22, 1, .36, 1);
 }
 
+@font-face { font-family: "Manrope"; src: url("../assets/fonts/Manrope.woff") format("woff"); font-weight: 200 800; font-style: normal; font-display: swap; }
 * { box-sizing: border-box; }
+button, input, select, textarea { font-family: inherit; }
 html, body { height: 100%; }
 body {
   margin: 0;
@@ -89,7 +90,7 @@ body {
   font-weight: 700; color: var(--parch-200);
 }
 .hero__title {
-  font-family: var(--serif); font-weight: 700;
+  font-weight: 800; letter-spacing: -.01em;
   font-size: clamp(22px, 6vw, 30px); line-height: 1.15; margin: 0;
 }
 .hero__caption {
@@ -181,7 +182,7 @@ body {
   margin: 0 0 4px; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--brown-500);
 }
 .step__title {
-  font-family: var(--serif); color: var(--brown-800);
+  font-weight: 800; letter-spacing: -.01em; color: var(--brown-800);
   font-size: clamp(22px, 6.2vw, 27px); line-height: 1.15; margin: 0 0 6px;
 }
 .step__lead { margin: 0 0 20px; color: var(--muted); font-size: 15px; line-height: 1.45; }
@@ -412,7 +413,7 @@ body {
   box-shadow: 0 30px 60px rgba(0,0,0,.4);
 }
 .terms::backdrop { background: rgba(30,16,4,.6); }
-.terms h3 { font-family: var(--serif); color: var(--brown-800); margin: 0 0 10px; font-size: 21px; }
+.terms h3 { font-weight: 800; color: var(--brown-800); margin: 0 0 10px; font-size: 21px; }
 .terms__body { font-size: 14px; line-height: 1.5; color: var(--muted); max-height: 50vh; overflow: auto; }
 .terms .btn { width: 100%; margin-top: 10px; }
 
