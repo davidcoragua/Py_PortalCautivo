@@ -4,15 +4,19 @@
  * Desarrollado por: David Coragua
  * Versión: V1.0
  *
- * Entrada del panel: menú plegable, periodo de trabajo y arranque.
- *   preferencias.js  menú abierto o cerrado antes de pintar la página (sin parpadeo)
+ * Entrada del panel: barra y submenú plegables, y arranque.
+ *   preferencias.js  barra y submenú como quedaron, antes de pintar la página (sin parpadeo)
+ *   periodo.js       año y mes de la cabecera, atajos de días y fechas libres
+ *   cabecera.js      «Buscar o ir a…» (Ctrl+K) y avisos
  *   comun.js         estado, servidor, formatos e íconos
  *   modulos.js       módulos y submódulos del menú
  *   navegacion.js    qué se muestra según la dirección (#modulo/submodulo)
  *   cuenta.js        perfil, permisos y contraseña
  *   inicio.js · antenas.js · clientes.js · usuarios.js   un archivo por módulo
  */
-import { $, $$, estado, api, hoyLima, sumarDias } from "./comun.js";
+import { $, estado, api } from "./comun.js";
+import { iniciarPeriodo } from "./periodo.js";
+import { actualizarAvisos } from "./cabecera.js";
 import { iniciarCuenta, abrirModalClave } from "./cuenta.js";
 import { irA, recargar, redibujar, repintarSubmodulos } from "./navegacion.js";
 
@@ -67,23 +71,6 @@ erp.addEventListener("transitionend", (e) => { if (e.target === erp && e.propert
 movil.addEventListener("change", ajustarMenu);
 ajustarMenu();
 
-/* ---------------- periodo de trabajo ---------------- */
-const chipsPeriodo = $$(".chip[data-dias]");
-function fijarPeriodo(dias) {
-  estado.hasta = hoyLima();
-  estado.desde = sumarDias(estado.hasta, -(dias - 1));
-  $("#desde").value = estado.desde;
-  $("#hasta").value = estado.hasta;
-  chipsPeriodo.forEach((c) => c.classList.toggle("activo", +c.dataset.dias === dias));
-}
-chipsPeriodo.forEach((c) => c.addEventListener("click", () => { fijarPeriodo(+c.dataset.dias); recargar(); }));
-["#desde", "#hasta"].forEach((id) => $(id).addEventListener("change", () => {
-  if (!$("#desde").value || !$("#hasta").value) return;
-  estado.desde = $("#desde").value;
-  estado.hasta = $("#hasta").value;
-  chipsPeriodo.forEach((c) => c.classList.remove("activo"));
-  recargar();
-}));
 $("#exportar").addEventListener("click", (e) => {
   e.preventDefault();
   location.href = `/admin/exportar.csv?desde=${estado.desde}&hasta=${estado.hasta}`;
@@ -98,7 +85,11 @@ let yo;
 try { yo = await api("/admin/api/yo"); } catch (_) { yo = null; }
 if (yo) {
   iniciarCuenta(yo, { alCrearClave: irA });
-  fijarPeriodo(30);
+  iniciarPeriodo(recargar);
   if (yo.debeCambiar) abrirModalClave(true);
-  else irA();
+  else {
+    irA();
+    actualizarAvisos();
+    setInterval(actualizarAvisos, 120e3);   // los avisos se revisan cada 2 minutos
+  }
 }

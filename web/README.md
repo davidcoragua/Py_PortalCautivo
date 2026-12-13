@@ -20,13 +20,15 @@ Las fotos de fondo del portal están en `portal-wifi/assets/img/`. Las versiones
 | Archivo | Qué hace |
 |---|---|
 | `login.html` · `login.css` · `login.js` | Pantalla de ingreso (copia del login del Py_ERP) |
-| `panel.html` · `panel.css` | Estructura y estilos del panel: mismo modelo de interfaz del Py_ERP (letras, medidas, colores, efectos y animaciones) |
+| `panel.html` · `panel.css` | Estructura y estilos del panel: estándar de interfaz del ERP «Panel del Reino» (letras, medidas, colores, efectos y animaciones) |
 | `preferencias.js` | Aplica la barra y las secciones abiertas o plegadas antes de pintar la página |
 | `panel.js` | Entrada: menú plegable, periodo de trabajo y arranque |
 | `comun.js` | Estado, conexión con el servidor, formatos de fecha e íconos |
 | `modulos.js` | Módulos del menú y sus submódulos |
 | `navegacion.js` | Qué se muestra según la dirección (`#modulo/submodulo`) |
 | `cuenta.js` | Perfil, permisos por área y cambio de contraseña |
+| `periodo.js` | Año y mes de la cabecera, atajos Hoy/7/30/90 días y fechas libres |
+| `cabecera.js` | «Buscar o ir a…» (Ctrl+K) y avisos con punto rojo en el módulo |
 | `inicio.js` · `antenas.js` · `clientes.js` · `usuarios.js` | Un archivo por módulo |
 | `graficos.js` | Gráficos SVG propios (sin librerías externas) |
 

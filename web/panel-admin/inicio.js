@@ -10,14 +10,9 @@ import {
   fCorta, diaConFecha, rangoHora, COLORES, TIPO_TXT, DIAS, DIAS_LARGO, LUNES_A_DOMINGO,
 } from "./comun.js";
 import { pintarCalor } from "./antenas.js";
-import { buscar } from "./clientes.js";
 
 const [G1, G2, G3, G4, , , G7] = G.PALETA;
 
-$("#buscador").addEventListener("submit", (e) => {
-  e.preventDefault();
-  buscar($("#qResumen").value.trim());
-});
 
 export async function cargar() {
   // El mapa de calor usa los datos por antena; se piden en paralelo con el resumen

@@ -15,6 +15,12 @@ let contados = false;
 
 /** Busca desde otro módulo: abre «Todos los clientes» con ese texto. */
 export function buscar(texto) {
+  if (location.hash === "#clientes/todos") {   // ya está abierto: solo se aplica la búsqueda
+    $("#q").value = texto;
+    pagina = 1;
+    cargar();
+    return;
+  }
   busquedaPendiente = texto;
   location.hash = "clientes/todos";
 }
