@@ -12,7 +12,8 @@ datos/
 *.db-wal
 *.db-shm
 
-# --- Python
+# --- Python y Django
+staticfiles/
 __pycache__/
 *.py[cod]
 .venv/

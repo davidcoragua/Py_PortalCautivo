@@ -1,3 +1,9 @@
-# Portal Cautivo WiFi · El Castillo de Chancay — dependencias (Python 3.11 o superior)
-# Instalar en una PC nueva:  python -m pip install -r requirements.txt
-openpyxl>=3.1      # exportación a Excel con el formato estándar de los sistemas del castillo
+# CHBD015_RYT · Plataforma de Redes y Telecomunicaciones — dependencias (Python 3.14, siempre el último parche)
+# Estándar de tecnologías del castillo: Python 3.14 · Django 6.x · plantillas de Django · OWASP ASVS 5.0
+# Versiones fijas (EST-DAT-001 A03, cadena de suministro): se revisan y actualizan cada mes.
+# Instalar:  python -m pip install -r requirements.txt
+Django==6.1.4          # framework web
+argon2-cffi==25.1.0    # hash de contraseñas Argon2id (EST-DAT-001 A04)
+whitenoise==6.12.0     # archivos estáticos con huella, comprimidos y con caché larga
+cheroot==11.1.2        # servidor WSGI de producción (Windows y Linux) con TLS para la plataforma
+openpyxl==3.1.5        # exportación a Excel con el formato estándar del castillo

@@ -4,63 +4,77 @@
   Desarrollado por: David Coragua
   Versión: V1.0
 -->
-# Panel administrativo
+# Plataforma de Redes y Telecomunicaciones
 
-Dirección: **`https://<IP-del-servidor>:8088/admin`** (o `http://` si aún no tiene certificado). Se ingresa con el **código de colaborador** y la contraseña.
+Dirección: **`https://<IP-del-servidor>:8088/admin`** (o `http://` si aún no tiene certificado). Se ingresa con el
+**código de colaborador** y la contraseña.
 
-El panel tiene su propio puerto. En el puerto del WiFi (80) la ruta `/admin` no existe, así que los visitantes no
-pueden ni siquiera ver la pantalla de ingreso.
+La plataforma tiene su propio puerto. En el puerto del WiFi (80) la ruta `/admin` no existe, así que los visitantes
+no pueden ni siquiera ver la pantalla de ingreso. El botón **Regresar al Reino** (al pie del menú) abre el Panel del
+Reino (ERP).
 
 ## Secciones
 
 | Sección | Qué muestra |
 |---|---|
-| **Resumen ejecutivo** | Indicadores comparados con el periodo anterior (conexiones, clientes únicos, clientes nuevos y % que acepta promociones), visitas por día, procedencia, horas pico, días de la semana, top 10 procedencias, antenas, dispositivos, fidelización y actividad reciente |
-| **Antenas WiFi** | Ranking de antenas, participación, evolución diaria, mapa de calor antena × hora y gestión de nombres |
+| **Inicio** | Indicadores comparados con el periodo anterior (conexiones, clientes únicos, clientes nuevos, % que acepta promociones y antenas activas), visitas por día, procedencia, horas pico, días de la semana, top 10 procedencias, antenas, dispositivos, fidelización, mapa de calor y actividad reciente |
+| **Antenas WiFi** | Rendimiento de cada antena, mapa de calor antena × hora y administración de nombres |
 | **Clientes** | Buscador por nombre, documento, correo o celular, con filtros. Cada cliente tiene una ficha con su historial y sus consentimientos. |
-| **Usuarios** | Solo para Soporte: cuentas de colaboradores y registro de actividad |
+| **Usuarios y auditoría** | Solo para Soporte: cuentas de colaboradores y registro de actividad |
 
-Todas las secciones se filtran por periodo (Hoy, 7, 30 o 90 días, o un rango de fechas). El botón **Excel** descarga
-las visitas del periodo elegido.
+Todo se filtra por periodo (año y mes de la cabecera, Hoy, 7, 30 o 90 días, o un rango de fechas). El botón
+**Exportar** descarga el Excel del periodo con el formato estándar del castillo (`CHBD015_RYT_Visitas_<desde>_a_<hasta>.xlsx`).
+**Ctrl+K** abre «Buscar o ir a…».
 
-## Áreas con acceso
+## Roles con acceso
 
-| Área | Puede |
+| Rol | Puede |
 |---|---|
-| **Soporte, Redes y Telecomunicaciones** | Todo. Además gestiona antenas, crea y desactiva cuentas, restablece contraseñas y revisa la auditoría. |
-| **Área Comercial** | Resumen, antenas (solo consulta), clientes y descarga del Excel para campañas |
+| **Soporte, Redes y Telecomunicaciones** | Todo. Además administra antenas, crea y desactiva cuentas, restablece contraseñas y revisa la auditoría. |
+| **Área Comercial** | Inicio, antenas (solo consulta), clientes y descarga del Excel para campañas |
 
 Los permisos se validan en el servidor, no solo ocultando botones en la pantalla.
 
 ## Cuentas de colaboradores
 
-**Primera cuenta:** se crea sola al arrancar si la base no tiene ninguna, con `ADMIN_USER` y `ADMIN_PASS` del `.env`.
-Pertenece al área de Soporte.
+Cada persona tiene su propia cuenta con su **código de colaborador**. No se permiten cuentas genéricas ni
+compartidas (`admin`, `root`, `sa`, `sistema`…).
 
-**Crear una cuenta (desde el panel, con una cuenta de Soporte):**
-1. Ve a *Usuarios → Nuevo colaborador*.
+**Primera cuenta:** se crea sola al arrancar si la base no tiene ninguna, con `ADMIN_USER` y `ADMIN_PASS` del `.env`.
+Tiene el rol Soporte.
+
+**Crear una cuenta (desde la plataforma, con una cuenta de Soporte):**
+1. Ve a *Usuarios y auditoría → Colaboradores → Nuevo colaborador*.
 2. Completa el código (ej. `CH0347`), el nombre y el área, y genera una contraseña temporal.
 3. Entrégale la contraseña en persona. En su primer ingreso el sistema le obliga a crear una propia.
 
 **Desde la terminal:**
 
 ```bash
-python -m servidor crear-admin CH0347 "Luis Coragua" soporte
+.venv\Scripts\python manage.py crear_admin CH0347 "Luis Coragua" soporte
 ```
 
 ```bash
-python -m servidor crear-admin CH0512 "María Torres" comercial
+.venv\Scripts\python manage.py crear_admin CH0512 "María Torres" comercial
 ```
 
-En la sección *Usuarios* también puedes restablecer contraseñas, desactivar la cuenta de quien deja el castillo
-(su historial se conserva) y cambiar el área de un colaborador.
+En *Usuarios y auditoría* también puedes restablecer contraseñas, desactivar la cuenta de quien deja el castillo
+(su historial se conserva: nada se borra) y cambiar el área de un colaborador.
+
+## Contraseñas
+
+- **Mínimo 12 caracteres** y hasta 128. Una frase fácil de recordar es ideal (ej. tres o cuatro palabras).
+- No se exige mezclar letras, números o símbolos, pero se rechazan las contraseñas **comunes**, las que tienen **solo
+  números** y las que se **parecen a tu código o a tu nombre**.
+- Se guardan con **Argon2id**: nadie, ni Soporte, puede ver tu contraseña.
 
 ## Seguridad
 
-- Contraseñas cifradas con PBKDF2-SHA256: mínimo 10 caracteres, con letras y números.
 - La sesión se cierra tras **30 minutos sin uso** (`ADMIN_IDLE_MINUTES`) y, como máximo, a las 12 horas. La cookie es `HttpOnly`, `SameSite=Strict` y `Secure` con HTTPS.
+- **Cerrar sesión** no borra el registro: la sesión queda inactiva (`FLG_ACTIVO = 0`) para la auditoría.
+- Al cambiar tu contraseña se cierran tus sesiones abiertas en otros equipos.
 - Tras 5 intentos fallidos, el acceso se bloquea 15 minutos.
-- Protección CSRF y cabeceras contra clickjacking.
+- Protección CSRF de Django y cabeceras contra clickjacking.
 - Siempre queda al menos una cuenta activa de Soporte: nadie puede desactivarse ni quitarse el área a sí mismo.
 - Queda registro de auditoría: ingresos, intentos fallidos, bloqueos, accesos denegados, cambios de cuentas y antenas, y descargas de Excel, con fecha e IP.
-- Detalle completo por riesgo OWASP: [seguridad-owasp.md](seguridad-owasp.md).
+- Detalle completo (OWASP ASVS 5.0 y Top 10:2025): [seguridad-owasp.md](seguridad-owasp.md).

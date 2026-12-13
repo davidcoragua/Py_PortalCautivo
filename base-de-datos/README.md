@@ -4,48 +4,69 @@
   Desarrollado por: David Coragua
   Versión: V1.0
 -->
-# Base de datos
+# Base de datos CHBD015_RYT
+
+Registrada según el estándar **EST-DAT-001 v1.2** (Gobierno y Nomenclatura de Datos · DAMA-DMBOK 2).
+
+## Ficha (hoja BD)
 
 | Dato | Valor |
 |---|---|
-| Nombre | **BD_CH_PortalCautivo** |
-| Código | **CHBD001** |
-| Motor | SQLite 3, incluido en Python |
-| Archivo | `datos/BD_CH_PortalCautivo.db` (se crea solo al iniciar el servidor) |
-| Esquema | [`BD_CH_PortalCautivo.sql`](BD_CH_PortalCautivo.sql) |
+| Código | **CHBD015** |
+| Base de datos (estándar) | **CHBD015_RYT** |
+| Sistema / aplicación | Plataforma de Redes y Telecomunicaciones (incluye el portal WiFi «El Rey Invita») |
+| Empresa | CH · Asociación Civil Castillo de Chancay |
+| Dominio | Tecnología (TEC) |
+| Subdominio | Redes y Telecomunicaciones (RYT) |
+| Nombre anterior (legado) | `BD_CH_PortalCautivo` · código CHBD001 |
+| Motor | SQLite 3 (incluido en Python 3.14) |
+| Clasificación | Confidencial |
+| Datos personales | Sí (Ley N.° 29733) |
+| Entornos | DE (desarrollo), QA (pruebas), PR (producción) |
+| Archivo | `datos/CHBD015_RYT.db` (o `DB_PATH` del `.env`) |
+| Esquema | [`CHBD015_RYT.sql`](CHBD015_RYT.sql): `{E}` se reemplaza por el `ENTORNO` del `.env` al crear la base |
 
-## Estándar de nomenclatura
+El esquema lo crea `python manage.py iniciar` (solo `CREATE ... IF NOT EXISTS`: nunca borra datos). Los modelos de
+Django usan estas tablas tal cual, sin migraciones (`managed = False`). Para copiar los datos de la base anterior:
+`python manage.py migrar_legado datos/BD_CH_PortalCautivo.db` (la base anterior solo se lee).
+
+## Nomenclatura (secciones 7 a 9 del estándar)
 
 | Elemento | Regla | Ejemplo |
 |---|---|---|
-| Base de datos | `BD_CH_<Nombre>` | `BD_CH_PortalCautivo` |
-| Tablas | `TB_CH_PR_<CODBD>_<NOMBRETABLA>`: nombre en singular y MAYÚSCULAS | `TB_CH_PR_CHBD001_VISITA` |
-| Vistas | `VW_CH_PR_<CODBD>_<NOMBREVISTA>` | `VW_CH_PR_CHBD001_REGISTRO_VISITA` |
-| Clave primaria | `PK_<CODBD>_<TABLA>`; la columna siempre se llama `id` | `PK_CHBD001_VISITA` |
-| Clave foránea | `FK_<CODBD>_<TABLA>_<REFERENCIA>`; la columna se llama `<entidad>_id` | `FK_CHBD001_VISITA_PUNTO_ACCESO` (`punto_acceso_id`) |
-| Única / validación | `UQ_<CODBD>_<TABLA>_<DETALLE>`, `CK_<CODBD>_<TABLA>_<COLUMNA>` | `UQ_CHBD001_VISITANTE_DOCUMENTO` |
-| Índices | `IX_<CODBD>_<TABLA>_<COLUMNA>` | `IX_CHBD001_VISITA_INICIO_EN` |
-| Columnas | `snake_case` sin tildes; fechas en UTC con sufijo `_en`; booleanos `0`/`1` con prefijo `es_`, `acepta_` o `debe_` | `inicio_en`, `es_activo` |
+| Objeto | `[TIPO]_[ENTORNO]_[CÓDIGO BD]_[ENTIDAD]`, máximo 30 caracteres, en MAYÚSCULAS y singular | `TB_PR_CHBD015_VISITA` |
+| Vista | `VW_[ENTORNO]_[CÓDIGO BD]_[ENTIDAD]` | `VW_PR_CHBD015_REGISTRO_VISITA` |
+| Código de objeto | `[CÓDIGO BD]TB[CORRELATIVO]`, no cambia de DE a QA a PR | `CHBD015TB004` |
+| Columnas | `[PREFIJO]_[DESCRIPCIÓN]`: `ID_` identificador, `COD_` código, `NOM_` nombre, `DES_` texto, `NUM_` número de documento, `FHR_` fecha y hora, `CANT_` cantidad, `FLG_` indicador 1/0, `EST_` estado | `FHR_INICIO`, `FLG_ACTIVO` |
+| Llaves | `PK_[TABLA]` · `FK_[HIJA]_[PADRE]` · `IX_[TABLA]_[COLUMNA]` (únicas `UQ_`, validación `CK_`) | `FK_VISITA_VISITANTE` |
+| Auditoría | Toda tabla TB lleva `USR_CREACION`, `FHR_CREACION`, `USR_MODIFICACION`, `FHR_MODIFICACION` y `FLG_ACTIVO` | — |
 
-Las horas se guardan en UTC. Los reportes las muestran en hora de Lima (UTC−5).
+**Eliminado lógico:** no se borran registros físicamente. `FLG_ACTIVO = 0` marca lo retirado (por ejemplo, una sesión
+cerrada o una cuenta desactivada) y todas las consultas filtran `FLG_ACTIVO = 1`.
 
-## Tablas
+`USR_CREACION` guarda quién creó el registro: el código del colaborador, `PORTAL` (lo registra el visitante desde el
+WiFi), `MIGRACION` (copiado de la base anterior) o `SISTEMA`. Las fechas `FHR_` están en UTC (ISO-8601); los reportes
+las muestran en hora de Lima (UTC−5).
 
-| # | Tabla | Módulo | Descripción |
-|---|---|---|---|
-| 1 | `TB_CH_PR_CHBD001_VISITANTE` | Portal | Persona registrada, una por documento |
-| 2 | `TB_CH_PR_CHBD001_PUNTO_ACCESO` | Portal | Antenas WiFi (Explanada, Piscina Norte, Piscina Sur, Hotel Camelot, Perla) |
-| 3 | `TB_CH_PR_CHBD001_DISPOSITIVO` | Portal | Celulares y laptops por MAC |
-| 4 | `TB_CH_PR_CHBD001_VISITA` | Portal | Cada conexión al WiFi |
-| 5 | `TB_CH_PR_CHBD001_CONSENTIMIENTO` | Portal | Autorizaciones de la Ley N.° 29733 |
-| 6 | `TB_CH_PR_CHBD001_USUARIO` | Panel | Colaboradores con acceso (Soporte / Comercial) |
-| 7 | `TB_CH_PR_CHBD001_SESION` | Panel | Sesiones abiertas |
-| 8 | `TB_CH_PR_CHBD001_AUDITORIA` | Panel | Registro de actividad |
-| — | `VW_CH_PR_CHBD001_REGISTRO_VISITA` | Vista | Una fila por visita (Excel y reportes) |
+## Registro para la hoja TABLAS
+
+| CÓD. TABLA | NOMBRE TABLA (PR) | TIPO | ENTIDAD | DESCRIPCIÓN | TIPO TABLA | CLASIFICACIÓN | DATOS PERSONALES | NOMBRE ANTERIOR (LEGADO) |
+|---|---|---|---|---|---|---|---|---|
+| CHBD015TB001 | `TB_PR_CHBD015_VISITANTE` | TB | Visitante | Persona registrada en el portal, una por documento | Maestra | Confidencial | Sí | `TB_CH_PR_CHBD001_VISITANTE` |
+| CHBD015TB002 | `TB_PR_CHBD015_PUNTO_ACCESO` | TB | Punto de acceso | Antena WiFi UniFi | Maestra | Interna | No | `TB_CH_PR_CHBD001_PUNTO_ACCESO` |
+| CHBD015TB003 | `TB_PR_CHBD015_DISPOSITIVO` | TB | Dispositivo | Celular o laptop del visitante, por MAC | Transaccional | Confidencial | Sí | `TB_CH_PR_CHBD001_DISPOSITIVO` |
+| CHBD015TB004 | `TB_PR_CHBD015_VISITA` | TB | Visita | Cada conexión completada en el portal | Transaccional | Confidencial | Sí | `TB_CH_PR_CHBD001_VISITA` |
+| CHBD015TB005 | `TB_PR_CHBD015_CONSENTIMIENTO` | TB | Consentimiento | Evidencia de autorizaciones (Ley N.° 29733) | Log | Confidencial | Sí | `TB_CH_PR_CHBD001_CONSENTIMIENTO` |
+| CHBD015TB006 | `TB_PR_CHBD015_USUARIO` | TB | Usuario | Colaborador con acceso a la plataforma | Maestra | Restringida | Sí | `TB_CH_PR_CHBD001_USUARIO` |
+| CHBD015TB007 | `TB_PR_CHBD015_SESION` | TB | Sesión | Sesiones de la plataforma (solo el hash del token) | Log | Restringida | No | `TB_CH_PR_CHBD001_SESION` |
+| CHBD015TB008 | `TB_PR_CHBD015_AUDITORIA` | TB | Auditoría | Ingresos, cambios y exportaciones | Log | Interna | No | `TB_CH_PR_CHBD001_AUDITORIA` |
+| CHBD015VW001 | `VW_PR_CHBD015_REGISTRO_VISITA` | VW | Registro de visita | Una fila por visita vigente: reportes, Excel y Data Analítica | — | Confidencial | Sí | `VW_CH_PR_CHBD001_REGISTRO_VISITA` |
+
+En DE y QA el nombre cambia solo en el entorno (`TB_DE_CHBD015_VISITA`, `TB_QA_CHBD015_VISITA`); el código de objeto se mantiene.
 
 ## Diagrama
 
-En el diagrama se omite el prefijo `TB_CH_PR_CHBD001_` para que se lea mejor.
+En el diagrama se omite el prefijo `TB_<ENTORNO>_CHBD015_` y los campos de auditoría, para que se lea mejor.
 
 ```mermaid
 erDiagram
@@ -59,109 +80,175 @@ erDiagram
     USUARIO |o--o{ AUDITORIA : "genera"
 
     VISITANTE {
-        int id PK
-        text tipo_documento "DNI CE PAS"
-        text numero_documento
-        text nombre
-        text apellido
-        text correo
-        text celular "E.164"
-        int acepta_promociones
-        int total_visitas
-        text creado_en
-        text actualizado_en
+        int ID_VISITANTE PK
+        text COD_TIPO_DOCUMENTO "DNI CE PAS"
+        text NUM_DOCUMENTO
+        text NOM_NOMBRES
+        text NOM_APELLIDOS
+        text DES_CORREO
+        text NUM_CELULAR "E.164"
+        int FLG_ACEPTA_PROMOCIONES
+        int CANT_VISITAS
     }
     PUNTO_ACCESO {
-        int id PK
-        text mac UK
-        text nombre "Explanada, Perla..."
-        text zona
-        text sitio
-        text creado_en
+        int ID_PUNTO_ACCESO PK
+        text COD_MAC UK
+        text NOM_PUNTO_ACCESO "Explanada, Perla..."
+        text NOM_ZONA
+        text COD_SITIO
     }
     DISPOSITIVO {
-        int id PK
-        text mac UK
-        int visitante_id FK
-        text primera_conexion_en
-        text ultima_conexion_en
+        int ID_DISPOSITIVO PK
+        text COD_MAC UK
+        int ID_VISITANTE FK
+        text FHR_PRIMERA_CONEXION
+        text FHR_ULTIMA_CONEXION
     }
     VISITA {
-        int id PK
-        int visitante_id FK
-        int dispositivo_id FK
-        int punto_acceso_id FK
-        text ssid
-        text ip
-        text procedencia_tipo "local region pais"
-        text procedencia
-        int minutos_otorgados
-        text estado
-        text inicio_en
-        text expira_en
+        int ID_VISITA PK
+        int ID_VISITANTE FK
+        int ID_DISPOSITIVO FK
+        int ID_PUNTO_ACCESO FK
+        text COD_TIPO_PROCEDENCIA "local region pais"
+        text NOM_PROCEDENCIA
+        int CANT_MINUTOS
+        text EST_VISITA
+        text FHR_INICIO
+        text FHR_EXPIRA
     }
     CONSENTIMIENTO {
-        int id PK
-        int visitante_id FK
-        int visita_id FK
-        text tipo "terminos promociones"
-        int es_aceptado
-        text version_terminos
-        text registrado_en
+        int ID_CONSENTIMIENTO PK
+        int ID_VISITANTE FK
+        int ID_VISITA FK
+        text COD_TIPO_CONSENTIMIENTO "terminos promociones"
+        int FLG_ACEPTADO
+        text COD_VERSION_TERMINOS
+        text FHR_REGISTRO
     }
     USUARIO {
-        int id PK
-        text codigo UK "CH0347"
-        text nombre
-        text clave_hash
-        text rol "soporte comercial"
-        int es_activo
-        int debe_cambiar_clave
-        text ultimo_acceso_en
+        int ID_USUARIO PK
+        text COD_USUARIO UK "CH0347"
+        text NOM_USUARIO
+        text DES_CLAVE_HASH "Argon2id"
+        text COD_ROL "soporte comercial"
+        int FLG_DEBE_CAMBIAR_CLAVE
+        text FHR_ULTIMO_ACCESO
     }
     SESION {
-        text token_hash PK
-        int usuario_id FK
-        text expira_en
+        int ID_SESION PK
+        text COD_TOKEN_HASH UK
+        int ID_USUARIO FK
+        text FHR_EXPIRA
     }
     AUDITORIA {
-        int id PK
-        text registrado_en
-        int usuario_id FK
-        text codigo_usuario
-        text accion
-        text detalle
+        int ID_AUDITORIA PK
+        int ID_USUARIO FK
+        text COD_USUARIO
+        text COD_ACCION
+        text DES_DETALLE
     }
 ```
 
 ## Diccionario de datos
 
-### Portal de visitantes
+Todas las tablas llevan además los cinco campos de auditoría. La columna «Antes» es el nombre en la base anterior
+(lo usa `migrar_legado`).
 
-| Tabla | Descripción | Clave única |
-|---|---|---|
-| `TB_CH_PR_CHBD001_VISITANTE` | Persona registrada, una por documento. Si regresa, se actualizan sus datos y suma `total_visitas`. | `tipo_documento` + `numero_documento` |
-| `TB_CH_PR_CHBD001_PUNTO_ACCESO` | Antena UniFi. Se registra sola la primera vez que alguien se conecta por ella; el nombre y la zona se ponen desde el panel. | `mac` |
-| `TB_CH_PR_CHBD001_DISPOSITIVO` | Celular o laptop, identificado por su MAC. | `mac` |
-| `TB_CH_PR_CHBD001_VISITA` | Cada registro completado en el portal (una sesión WiFi), con la procedencia declarada y el resultado de la autorización en UniFi. | — |
-| `TB_CH_PR_CHBD001_CONSENTIMIENTO` | Evidencia de la Ley N.° 29733: qué aceptó la persona, cuándo, desde qué IP y con qué versión de los términos. | — |
+### CHBD015TB001 · VISITANTE
 
-**Estados de `TB_CH_PR_CHBD001_VISITA.estado`:**
-- `pendiente`: guardada, todavía sin respuesta de UniFi.
-- `autorizado`: UniFi dio acceso.
-- `error`: UniFi no respondió.
-- `demo`: el servidor corre sin UniFi.
+| Columna | Tipo | Descripción | Antes |
+|---|---|---|---|
+| `ID_VISITANTE` | INTEGER PK | Identificador | `id` |
+| `COD_TIPO_DOCUMENTO` | TEXT | `DNI`, `CE` (carné de extranjería) o `PAS` (pasaporte) | `tipo_documento` |
+| `NUM_DOCUMENTO` | TEXT | Número de documento (único junto con el tipo) | `numero_documento` |
+| `NOM_NOMBRES` / `NOM_APELLIDOS` | TEXT | Nombres y apellidos | `nombre` / `apellido` |
+| `DES_CORREO` | TEXT | Correo electrónico | `correo` |
+| `NUM_CELULAR` | TEXT | Celular en formato E.164 (`+51987654321`) | `celular` |
+| `FLG_ACEPTA_PROMOCIONES` | INTEGER 0/1 | Aceptó recibir promociones | `acepta_promociones` |
+| `CANT_VISITAS` | INTEGER | Visitas acumuladas | `total_visitas` |
 
-### Panel administrativo
+### CHBD015TB002 · PUNTO_ACCESO
 
-| Tabla | Descripción |
-|---|---|
-| `TB_CH_PR_CHBD001_USUARIO` | Colaborador con acceso al panel. Rol `soporte` (Soporte, Redes y Telecomunicaciones, con acceso total) o `comercial` (Área Comercial). |
-| `TB_CH_PR_CHBD001_SESION` | Sesión abierta. Se guarda el SHA-256 del token, nunca el token. |
-| `TB_CH_PR_CHBD001_AUDITORIA` | Ingresos, intentos fallidos, cambios de cuentas y antenas, y descargas de Excel. |
+| Columna | Tipo | Descripción | Antes |
+|---|---|---|---|
+| `ID_PUNTO_ACCESO` | INTEGER PK | Identificador | `id` |
+| `COD_MAC` | TEXT único | MAC de la antena (`aa:bb:cc:dd:ee:ff`) | `mac` |
+| `NOM_PUNTO_ACCESO` | TEXT | Nombre (Explanada, Piscina Norte…). Se pone desde la plataforma. | `nombre` |
+| `NOM_ZONA` | TEXT | Zona | `zona` |
+| `COD_SITIO` | TEXT | Sitio de UniFi | `sitio` |
 
-### Vistas
+### CHBD015TB003 · DISPOSITIVO
 
-| Vista | Uso |
-|---|---|
-| `VW_CH_PR_CHBD001_REGISTRO_VISITA` | Una fila por visita con datos del visitante, dispositivo y antena. La usa la exportación a Excel; también sirve para Power BI u otras herramientas de reportes. |
+| Columna | Tipo | Descripción | Antes |
+|---|---|---|---|
+| `ID_DISPOSITIVO` | INTEGER PK | Identificador | `id` |
+| `COD_MAC` | TEXT único | MAC del celular o laptop | `mac` |
+| `ID_VISITANTE` | INTEGER FK | Último visitante que lo usó | `visitante_id` |
+| `FHR_PRIMERA_CONEXION` / `FHR_ULTIMA_CONEXION` | TEXT | Primera y última conexión | `primera_conexion_en` / `ultima_conexion_en` |
+
+### CHBD015TB004 · VISITA
+
+| Columna | Tipo | Descripción | Antes |
+|---|---|---|---|
+| `ID_VISITA` | INTEGER PK | Identificador | `id` |
+| `ID_VISITANTE` / `ID_DISPOSITIVO` / `ID_PUNTO_ACCESO` | INTEGER FK | Quién, con qué equipo y por qué antena | `visitante_id` / `dispositivo_id` / `punto_acceso_id` |
+| `COD_SSID` / `COD_SITIO` / `COD_IP` | TEXT | Red, sitio de UniFi e IP | `ssid` / `sitio` / `ip` |
+| `DES_USER_AGENT` | TEXT | Navegador (para el sistema operativo) | `user_agent` |
+| `COD_TIPO_PROCEDENCIA` | TEXT | `local`, `region` o `pais` | `procedencia_tipo` |
+| `NOM_PROCEDENCIA` | TEXT | Huaral, Ica, Chile… | `procedencia` |
+| `CANT_MINUTOS` | INTEGER | Minutos de acceso otorgados | `minutos_otorgados` |
+| `EST_VISITA` | TEXT | `pendiente` (sin respuesta de UniFi), `autorizado`, `error` o `demo` (sin UniFi) | `estado` |
+| `DES_ERROR` | TEXT | Error de UniFi, si hubo | `error` |
+| `FHR_INICIO` / `FHR_EXPIRA` | TEXT | Inicio y fin del acceso | `inicio_en` / `expira_en` |
+
+### CHBD015TB005 · CONSENTIMIENTO
+
+| Columna | Tipo | Descripción | Antes |
+|---|---|---|---|
+| `ID_CONSENTIMIENTO` | INTEGER PK | Identificador | `id` |
+| `ID_VISITANTE` / `ID_VISITA` | INTEGER FK | Quién y en qué visita | `visitante_id` / `visita_id` |
+| `COD_TIPO_CONSENTIMIENTO` | TEXT | `terminos` o `promociones` | `tipo` |
+| `FLG_ACEPTADO` | INTEGER 0/1 | Lo aceptó | `es_aceptado` |
+| `COD_VERSION_TERMINOS` | TEXT | Versión de los términos aceptados | `version_terminos` |
+| `COD_IP` / `FHR_REGISTRO` | TEXT | Desde qué IP y cuándo | `ip` / `registrado_en` |
+
+### CHBD015TB006 · USUARIO
+
+| Columna | Tipo | Descripción | Antes |
+|---|---|---|---|
+| `ID_USUARIO` | INTEGER PK | Identificador | `id` |
+| `COD_USUARIO` | TEXT único | Código de colaborador (ej. `CH0347`) | `codigo` |
+| `NOM_USUARIO` | TEXT | Nombre completo | `nombre` |
+| `DES_CLAVE_HASH` | TEXT | Hash Argon2id de la contraseña (nunca la contraseña) | `clave_hash` |
+| `COD_ROL` | TEXT | `soporte` o `comercial` | `rol` |
+| `FLG_DEBE_CAMBIAR_CLAVE` | INTEGER 0/1 | Tiene una contraseña temporal | `debe_cambiar_clave` |
+| `FHR_ULTIMO_ACCESO` | TEXT | Último ingreso | `ultimo_acceso_en` |
+| `FLG_ACTIVO` | INTEGER 0/1 | Cuenta activa o desactivada | `es_activo` |
+
+### CHBD015TB007 · SESION
+
+| Columna | Tipo | Descripción | Antes |
+|---|---|---|---|
+| `ID_SESION` | INTEGER PK | Identificador | — (antes la clave era el hash) |
+| `COD_TOKEN_HASH` | TEXT único | SHA-256 del token de sesión | `token_hash` |
+| `ID_USUARIO` | INTEGER FK | Dueño de la sesión | `usuario_id` |
+| `COD_IP` / `DES_USER_AGENT` | TEXT | Desde dónde ingresó | `ip` / `user_agent` |
+| `FHR_EXPIRA` | TEXT | Vencimiento (se extiende con cada uso, hasta 12 h) | `expira_en` |
+
+Las sesiones no se migran desde la base anterior: cada colaborador vuelve a ingresar.
+
+### CHBD015TB008 · AUDITORIA
+
+| Columna | Tipo | Descripción | Antes |
+|---|---|---|---|
+| `ID_AUDITORIA` | INTEGER PK | Identificador | `id` |
+| `ID_USUARIO` / `COD_USUARIO` | INTEGER FK / TEXT | Quién (el código se conserva aunque la cuenta cambie) | `usuario_id` / `codigo_usuario` |
+| `COD_ACCION` | TEXT | `login_ok`, `login_fallido`, `login_bloqueado`, `acceso_denegado`, `usuario_creado`, `usuario_modificado`, `clave_cambiada`, `antena_guardada`, `exportacion` | `accion` |
+| `DES_DETALLE` / `COD_IP` | TEXT | Detalle (sin datos personales) e IP | `detalle` / `ip` |
+| `FHR_CREACION` | TEXT | Cuándo ocurrió | `registrado_en` |
+
+### CHBD015VW001 · VW_REGISTRO_VISITA
+
+Una fila por visita vigente (`FLG_ACTIVO = 1`) con los datos del visitante, el dispositivo y la antena. La usa la
+exportación a Excel y es la **fuente preferida de Data Analítica** (Power BI u otras herramientas), en lugar de leer
+las tablas TB directamente.

@@ -4,95 +4,118 @@
   Desarrollado por: David Coragua
   Versión: V1.0
 -->
-# Portal Cautivo WiFi · El Castillo de Chancay
+# Plataforma de Redes y Telecomunicaciones · El Castillo de Chancay
 
-Portal de registro para la red WiFi de invitados **«El Rey Invita»** del castillo, integrado con **UniFi**, y
-**panel administrativo** con métricas de visitantes, antenas y clientes.
+Portal de registro para la red WiFi de invitados **«El Rey Invita»**, integrado con **UniFi**, y **plataforma** para los
+colaboradores con métricas de visitantes, antenas y clientes.
 
-- **Servidor:** Python con la librería estándar más `openpyxl` para el Excel (`python -m pip install -r requirements.txt`).
-- **Base de datos:** **BD_CH_PortalCautivo** (código **CHBD001**) en SQLite.
-- **Pantallas:** HTML, CSS y JavaScript, sin dependencias externas. Funcionan aunque no haya internet.
+| Dato | Valor |
+|---|---|
+| Base de datos | **CHBD015_RYT** · Tecnología › Redes y Telecomunicaciones (estándar EST-DAT-001 v1.2) |
+| Nombre anterior | BD_CH_PortalCautivo · CHBD001 (legado) |
+| Lenguaje | Python 3.14 (siempre el último parche) |
+| Framework | Django 6.x |
+| Interfaz | HTML + CSS + JavaScript con plantillas de Django (React + TypeScript opcional: no se usa) |
+| Seguridad | OWASP ASVS 5.0 · OWASP Top 10:2025 (sección 14 del estándar) |
 
 ## Cómo funciona
 
-1. El visitante se conecta a la red **«El Rey Invita»** y UniFi lo envía al portal.
+1. El visitante se conecta a **«El Rey Invita»** y UniFi lo envía al portal.
 2. Completa el formulario: nombre, apellido, documento, correo, celular y procedencia.
 3. El servidor guarda los datos y le pide a UniFi que dé acceso a ese dispositivo.
-4. El área Comercial y el área de Soporte siguen todo desde el panel administrativo.
+4. El área Comercial y el área de Soporte siguen todo desde la plataforma.
 
 | Para | Enlace | Quién lo usa |
 |---|---|---|
 | Portal WiFi | `http://<IP-del-servidor>/` | Visitantes |
-| Panel administrativo | `https://<IP-del-servidor>:8088/admin` | Soporte, Redes y Telecomunicaciones · Área Comercial |
+| Plataforma | `https://<IP-del-servidor>:8088/admin` | Soporte, Redes y Telecomunicaciones · Área Comercial |
 
 ## Cómo está ordenado el proyecto
 
 ```
 Portal Cautivo Wifi/
-├── README.md              ← estás aquí
+├── manage.py              ← herramienta de Django: iniciar, crear_admin, migrar_legado, test
+├── requirements.txt       ← dependencias con versión fija
 ├── .env.example           ← plantilla de configuración (copiar como .env)
 │
-├── servidor/              ← código Python (se ejecuta con: python -m servidor)
-│   ├── __main__.py                arranque y comando crear-admin
-│   ├── configuracion.py           lectura del archivo .env
-│   ├── servidor_web.py            servidor web: portal y panel en puertos separados
-│   ├── registro_visitantes.py     alta del visitante: valida, guarda y autoriza en UniFi
-│   ├── validacion_formulario.py   reglas de cada campo del formulario
-│   ├── conexion_unifi.py          conexión con la consola UniFi
-│   ├── acceso_datos.py            lectura y escritura en la base de datos
-│   ├── seguridad.py               controles OWASP: contraseñas, sesiones, cabeceras, log
-│   └── panel/                     panel administrativo
-│       ├── rutas_panel.py            direcciones /admin y control de acceso
-│       ├── autenticacion.py          ingreso y sesiones
-│       ├── gestion_usuarios.py       colaboradores y auditoría
-│       └── metricas.py               resumen, clientes y antenas
+├── config/                ← configuración de Django
+│   ├── settings.py           seguridad, base de datos, cookies, CSP, contraseñas
+│   ├── urls.py               portal + plataforma juntos (pruebas)
+│   ├── urls_portal.py        puerto del WiFi (80): solo el portal
+│   ├── urls_panel.py         puerto de la plataforma (8088): solo /admin
+│   └── wsgi.py               entrada WSGI (servidor Cheroot)
 │
-├── web/                   ← pantallas (HTML, CSS y JavaScript)
-│   ├── portal-wifi/          lo que ve el visitante al conectarse
-│   └── panel-admin/          login y panel administrativo
+├── nucleo/                ← base común
+│   ├── bd.py                 esquema CHBD015_RYT y consultas de reportes
+│   ├── seguridad.py          tokens, límite de intentos, log seguro, lectura de JSON
+│   ├── middleware.py         separación de puertos y cabeceras de seguridad
+│   ├── management/commands/  iniciar · crear_admin · migrar_legado
+│   └── static/comun/         letras Manrope y Prata, logos
 │
-├── base-de-datos/         ← BD_CH_PortalCautivo (CHBD001)
-│   ├── BD_CH_PortalCautivo.sql   creación de tablas, índices y vista
-│   └── README.md                 estándar de nombres, diagrama y diccionario
+├── portal/                ← portal WiFi «El Rey Invita» (visitantes)
+│   ├── models.py             VISITANTE, PUNTO_ACCESO, DISPOSITIVO, VISITA, CONSENTIMIENTO
+│   ├── registro.py           alta: valida, guarda y autoriza en UniFi
+│   ├── validacion.py         reglas de cada campo
+│   ├── unifi.py              conexión con la consola UniFi
+│   ├── templates/portal/     pantalla del visitante
+│   └── static/portal/        estilos, script y fotos (normales y 4K)
 │
-└── docs/                  ← guías
-    ├── instalacion.md        servidor, puertos, servicio de Windows y UniFi
-    ├── panel-administrativo.md   áreas, cuentas y uso del panel
-    ├── seguridad-owasp.md        OWASP Top 10 aplicado (A1–A10) y lista de producción
-    └── pruebas.md            cómo probar en tu computadora y con UniFi
+├── panel/                 ← Plataforma de Redes y Telecomunicaciones (colaboradores)
+│   ├── models.py             USUARIO, SESION, AUDITORIA
+│   ├── views.py · urls.py    páginas, API JSON y Excel (/admin/...)
+│   ├── autenticacion.py      ingreso y sesiones
+│   ├── claves.py             Argon2id y política de contraseñas
+│   ├── usuarios.py           colaboradores y auditoría
+│   ├── metricas.py           resumen, clientes y antenas
+│   ├── exportacion.py        Excel con el formato estándar del castillo
+│   ├── templates/panel/      login y plataforma
+│   └── static/panel/         estilos y módulos JavaScript (uno por pantalla)
+│
+├── base-de-datos/         ← CHBD015_RYT.sql (tablas, índices y vista) y diccionario de datos
+└── docs/                  ← instalación, plataforma, pruebas, seguridad y guía visual
 ```
 
-La carpeta `datos/` (la base de datos con los visitantes y los logs) y el archivo `.env` (las contraseñas) se crean en cada
+La carpeta `datos/` (bases de datos, logs y llave secreta), el archivo `.env`, `.venv/` y `staticfiles/` se crean en cada
 servidor y **no** se suben al repositorio.
 
 ## Inicio rápido
 
 ```bash
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
 copy .env.example .env
 ```
 
-Edita `.env` con los datos de tu consola UniFi y tu código de colaborador. Luego arranca:
+Edita `.env` (entorno, datos de UniFi y tu código de colaborador) y arranca:
 
 ```bash
-python -m servidor
+.venv\Scripts\python manage.py iniciar
 ```
 
-Debe mostrar `✔ Conectado a UniFi` y los dos enlaces (portal y panel). La guía completa está en **[docs/instalacion.md](docs/instalacion.md)**.
+Debe mostrar los dos enlaces (portal y plataforma) y `✔ Conectado a UniFi`. Si vienes de la versión anterior, copia sus
+datos con `manage.py migrar_legado` (la base anterior no se modifica). Guía completa: **[docs/instalacion.md](docs/instalacion.md)**.
+
+Pruebas automáticas:
+
+```bash
+.venv\Scripts\python manage.py test
+```
 
 ## Documentación
 
 | Tema | Documento |
 |---|---|
-| Instalar el servidor y configurar UniFi | [docs/instalacion.md](docs/instalacion.md) |
-| Usar el panel, áreas y cuentas de colaboradores | [docs/panel-administrativo.md](docs/panel-administrativo.md) |
+| Instalar el servidor, migrar la base anterior y configurar UniFi | [docs/instalacion.md](docs/instalacion.md) |
+| Usar la plataforma, roles y cuentas de colaboradores | [docs/panel-administrativo.md](docs/panel-administrativo.md) |
 | Probar en tu computadora y con UniFi | [docs/pruebas.md](docs/pruebas.md) |
-| Base de datos: tablas, diagrama y nomenclatura | [base-de-datos/README.md](base-de-datos/README.md) |
-| Seguridad: OWASP Top 10 aplicado | [docs/seguridad-owasp.md](docs/seguridad-owasp.md) |
+| Base de datos CHBD015_RYT: tablas, diccionario y registro EST-DAT-001 | [base-de-datos/README.md](base-de-datos/README.md) |
+| Seguridad: OWASP ASVS 5.0 y Top 10:2025 aplicados | [docs/seguridad-owasp.md](docs/seguridad-owasp.md) |
+| Guía visual: colores y letras | [docs/guia-visual/](docs/guia-visual/) |
 
 ## Seguridad y datos personales
 
-- La base de datos contiene datos personales (Ley N.° 29733). El portal registra el consentimiento de cada visitante.
-- El servidor vuelve a validar todo lo que llega del navegador. La clave de UniFi nunca llega al visitante.
-- El panel tiene su propio puerto, contraseñas cifradas, bloqueo por intentos fallidos y registro de auditoría.
-- Respalda periódicamente `datos/BD_CH_PortalCautivo.db`.
-- Detalle de cada control OWASP (A1–A10) y lista de verificación para producción: [docs/seguridad-owasp.md](docs/seguridad-owasp.md).
+- La base contiene datos personales (Ley N.° 29733): clasificación **Confidencial**. El portal guarda el consentimiento de cada visitante.
+- No se borra nada físicamente: los registros dados de baja quedan con `FLG_ACTIVO = 0` y con quién y cuándo lo hizo.
+- Contraseñas con Argon2id, sin cuentas genéricas (admin, root, sa), bloqueo por intentos fallidos y registro de auditoría.
+- La plataforma tiene su propio puerto y HTTPS opcional; el puerto del WiFi solo muestra el portal.
+- Respalda periódicamente `datos/CHBD015_RYT.db` (en caliente, el archivo `-wal` también).

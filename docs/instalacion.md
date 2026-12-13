@@ -6,19 +6,36 @@
 -->
 # Instalación
 
+**Sistema:** Plataforma de Redes y Telecomunicaciones (**CHBD015_RYT**) y portal WiFi «El Rey Invita».
+
+Estándar de tecnologías del castillo (Tabla 12):
+
+| Capa | Estándar | En este sistema |
+|---|---|---|
+| Lenguaje | Python 3.14, siempre el último parche | Python 3.14 |
+| Framework | Django 6.x | Django 6.1.4 |
+| Interfaz | HTML + CSS + JavaScript con plantillas de Django | `portal/templates`, `panel/templates` y sus carpetas `static/` |
+| Interfaz avanzada | React + TypeScript, opcional | No se usa |
+| Seguridad | OWASP ASVS 5.0 | Ver [seguridad-owasp.md](seguridad-owasp.md) |
+
 ## 1. Preparar el servidor
 
 Necesitas:
 - Una PC o mini-PC en la misma red que la consola UniFi, con **IP fija**.
-- **Python 3.10 o superior**.
+- **Python 3.14** con el último parche.
 
-En la carpeta del proyecto, instala la librería del Excel (la misma que usan el ERP y el Inventario TI):
+En la carpeta del proyecto, crea el entorno virtual e instala las dependencias (versiones fijas en `requirements.txt`:
+Django, argon2-cffi, whitenoise, cheroot y openpyxl):
 
 ```bash
-python -m pip install -r requirements.txt
+python -m venv .venv
 ```
 
-Y crea la configuración:
+```bash
+.venv\Scripts\python -m pip install -r requirements.txt
+```
+
+Crea la configuración:
 
 ```bash
 copy .env.example .env
@@ -28,35 +45,72 @@ Edita `.env`. Todas las opciones están explicadas dentro del archivo:
 
 | Variable | Qué poner |
 |---|---|
+| `ENTORNO` | `PR` en producción. `DE` = desarrollo (solo datos ficticios), `QA` = pruebas (datos enmascarados). Va en el nombre de cada tabla: `TB_PR_CHBD015_VISITA`. |
 | `UNIFI_URL` | UniFi OS (UDM, UDR, UCG, Cloud Key Gen2+): `https://192.168.1.1` · Controlador clásico: `https://IP:8443` |
-| `UNIFI_USER` / `UNIFI_PASS` | Un usuario **local** de UniFi creado solo para el portal (ver paso 3) |
+| `UNIFI_USER` / `UNIFI_PASS` | Un usuario **local** de UniFi creado solo para el portal (ver paso 6) |
 | `UNIFI_SITE` | Id del sitio; casi siempre `default` |
 | `GUEST_MINUTES` | Duración del acceso de cada visitante (240 = 4 horas) |
-| `ADMIN_USER` / `ADMIN_PASS` | Tu código de colaborador y contraseña para la primera cuenta del panel |
-| `ADMIN_PORT` | Puerto del panel administrativo (por defecto 8088) |
+| `ADMIN_USER` | Tu **código de colaborador** (ej. `CH0347`). No se permiten cuentas genéricas: `admin`, `root`, `sa`… |
+| `ADMIN_PASS` | Contraseña de la primera cuenta: **mínimo 12 caracteres**; una frase fácil de recordar es ideal |
+| `ADMIN_PORT` | Puerto de la plataforma (por defecto 8088) |
+| `ERP_PORT` | Puerto del Panel del Reino (ERP) para el botón «Regresar al Reino» (por defecto 8090) |
 
-Arranca el servidor:
+Arranca el sistema:
 
 ```bash
-python -m servidor
+.venv\Scripts\python manage.py iniciar
 ```
+
+`iniciar` reemplaza al antiguo `python -m servidor`. Antes de abrir los puertos:
+1. Crea las tablas y la vista que falten en `datos/CHBD015_RYT.db` (nunca borra datos).
+2. Prepara los archivos estáticos con huella (`collectstatic`) en la carpeta `staticfiles/`.
+3. Crea la cuenta inicial con `ADMIN_USER` y `ADMIN_PASS` si la base no tiene ninguna.
 
 Debe mostrar:
 
 ```
-🏰 Portal cautivo (WiFi): http://localhost:80/  ·  BD: data\BD_CH_PortalCautivo.db
-🔐 Panel administrativo:   https://localhost:8088/admin
+🏰 Plataforma de Redes y Telecomunicaciones (CHBD015_RYT · entorno PR) · BD: datos\CHBD015_RYT.db
+📶 Portal WiFi «El Rey Invita»:   http://localhost:80/
+🔐 Plataforma de Redes y Telecomunicaciones: https://localhost:8088/admin
 ✔ Conectado a UniFi (UniFi OS) · sitio "default"
 ```
 
-La base de datos `datos/BD_CH_PortalCautivo.db` y el log `datos/logs/portal.log` se crean solos la primera vez.
+El log `datos/logs/portal.log` y la llave secreta de Django `datos/.llave_secreta` se crean solos la primera vez
+(o pon tu propia llave en `DJANGO_SECRET_KEY`).
 
-## 2. Puertos y firewall
+### Cuentas desde la terminal
+
+```bash
+.venv\Scripts\python manage.py crear_admin CH0347 "Luis Coragua" soporte
+```
+
+Pide la contraseña dos veces y la valida con la política (12 caracteres o más, no común, no parecida al código).
+
+## 2. Pasar los datos de la base anterior
+
+La base anterior se llamaba **BD_CH_PortalCautivo** (código CHBD001, tablas `TB_CH_PR_CHBD001_*`). Según el estándar
+EST-DAT-001 la base ahora es **CHBD015_RYT**. Para copiar los datos:
+
+```bash
+.venv\Scripts\python manage.py migrar_legado datos/BD_CH_PortalCautivo.db
+```
+
+- La base anterior se abre **solo para lectura**: no se modifica y queda como legado (regla R7).
+- Solo corre sobre una base nueva **vacía** y conserva los mismos identificadores.
+- Todo va en una transacción: si algo falla no queda nada a medias.
+- Las sesiones abiertas no se copian: cada colaborador vuelve a ingresar.
+- Las contraseñas antiguas (PBKDF2) se aceptan una vez y, en el primer ingreso, se vuelven a guardar con **Argon2id**.
+- Si la base anterior tenía la cuenta genérica `admin`, crea una cuenta con tu código de colaborador
+  (`crear_admin`) y desactiva `admin` desde *Usuarios*.
+
+## 3. Puertos y firewall
 
 | Puerto | Para | Quién debe poder entrar |
 |---|---|---|
 | 80 | Portal WiFi. UniFi siempre envía a los visitantes a este puerto. | Red de invitados |
-| 8088 | Panel administrativo | Solo la red de oficina |
+| 8088 | Plataforma de Redes y Telecomunicaciones | Solo la red de oficina |
+
+En el puerto 80 la ruta `/admin` no existe (responde 404) y los archivos de la plataforma no se sirven.
 
 En Windows, ábrelos en el firewall (cambia `192.168.10.0/24` por la red de tu oficina):
 
@@ -65,33 +119,37 @@ netsh advfirewall firewall add rule name="Portal Castillo" dir=in action=allow p
 ```
 
 ```bash
-netsh advfirewall firewall add rule name="Panel Castillo" dir=in action=allow protocol=TCP localport=8088 remoteip=192.168.10.0/24
+netsh advfirewall firewall add rule name="Plataforma RYT Castillo" dir=in action=allow protocol=TCP localport=8088 remoteip=192.168.10.0/24
 ```
 
-Si un puerto está ocupado por otro programa, el servidor lo indica al arrancar. Elige otro en `.env`.
+Si un puerto está ocupado por otro programa, `iniciar` lo indica al arrancar. Elige otro en `.env`.
 
-## 3. HTTPS para el panel (recomendado)
+## 4. HTTPS para la plataforma (recomendado)
 
-El panel maneja contraseñas y datos personales, así que conviene cifrarlo (OWASP A3). Necesitas un certificado y
-su llave privada en formato `.pem`, emitidos por el área de Sistemas o generados para la IP del servidor. Agrega en `.env`:
+La plataforma maneja contraseñas y datos personales: el estándar exige cifrado en tránsito (EST-DAT-001 A04 · ASVS V12).
+El servidor **Cheroot** lo hace directamente, con TLS 1.2 o superior. Necesitas un certificado y su llave privada en
+formato `.pem`, emitidos por el área de Sistemas o generados para la IP del servidor. Agrega en `.env`:
 
 ```
-ADMIN_TLS_CERT=C:/certificados/panel.pem
-ADMIN_TLS_KEY=C:/certificados/panel-llave.pem
+ADMIN_TLS_CERT=C:/certificados/plataforma.pem
+ADMIN_TLS_KEY=C:/certificados/plataforma-llave.pem
 ```
 
-Al reiniciar, el panel queda en `https://<IP-del-servidor>:8088/admin`: la cookie de sesión viaja solo cifrada y el
-navegador recuerda usar siempre HTTPS (HSTS). Si falta el certificado, el servidor avisa al arrancar.
+Al reiniciar, la plataforma queda en `https://<IP-del-servidor>:8088/admin`: las cookies viajan solo cifradas y el
+navegador recuerda usar siempre HTTPS (HSTS). Si falta el certificado, `iniciar` avisa al arrancar.
 
 El portal WiFi (puerto 80) se mantiene en HTTP: los celulares solo detectan el portal cautivo con HTTP.
 
-## 4. Arranque automático
+## 5. Arranque automático
 
-Para que el portal arranque solo al encender el equipo:
-- **Windows:** instálalo como servicio con [NSSM](https://nssm.cc). El programa es `python`, los argumentos `-m servidor` y la carpeta de inicio es la del proyecto.
-- **Linux:** crea un servicio de systemd que ejecute `python -m servidor` en la carpeta del proyecto.
+Para que el sistema arranque solo al encender el equipo:
+- **Windows:** instálalo como servicio con [NSSM](https://nssm.cc). El programa es
+  `.venv\Scripts\python.exe` (ruta completa dentro de la carpeta del proyecto), los argumentos `manage.py iniciar`
+  y la carpeta de inicio es la del proyecto.
+- **Linux:** crea un servicio de systemd con `WorkingDirectory=` la carpeta del proyecto y
+  `ExecStart=<carpeta>/.venv/bin/python manage.py iniciar`.
 
-## 5. Configurar UniFi
+## 6. Configurar UniFi
 
 Los nombres de los menús son los de UniFi Network 8.x y 9.x.
 
@@ -100,15 +158,19 @@ Los nombres de los menús son los de UniFi Network 8.x y 9.x.
 3. **Portal externo:** en **Hotspot Manager**, elige *Authentication* **External Portal Server** e ingresa la IP fija del servidor.
 4. **Pre-Authorization Allowances:** si el portal no carga, agrega ahí la IP del servidor.
 
-## 6. Nombrar las antenas
+Las IPs y el nombre del propio servidor ya están permitidos en Django. Si entras con otro nombre (ej. un dominio),
+agrégalo en `ALLOWED_HOSTS` del `.env`.
 
-Cada antena se registra sola la primera vez que alguien se conecta por ella. Entra al panel con una cuenta de
-Soporte, ve a **Antenas WiFi → Gestionar antenas** y ponle a cada MAC su nombre y zona
+## 7. Nombrar las antenas
+
+Cada antena se registra sola la primera vez que alguien se conecta por ella. Entra a la plataforma con una cuenta de
+Soporte, ve a **Antenas WiFi → Administrar antenas** y ponle a cada MAC su nombre y zona
 (Explanada, Piscina Norte, Piscina Sur, Hotel Camelot, Perla…). La MAC de cada antena aparece en *UniFi → Devices*.
 
-## 7. Fotos de fondo en 4K
+## 8. Fotos de fondo en 4K
 
-Las fotos del portal están en `web/portal-wifi/assets/img/4k/`. Para cambiarlas, reemplaza los archivos usando
+Las fotos del portal están en `portal/static/portal/img/4k/`. Para cambiarlas, reemplaza los archivos usando
 los mismos nombres: `castillo.jpg`, `barco-atardecer.jpg`, `torre-reloj.jpg`, `barco-mar.jpg`, `salon-frescos.jpg`
 y `entrada.jpg`. Recomendado: JPG de 3840 px en su lado mayor, con calidad del 75 al 80 % (entre 0,6 y 1,5 MB cada una).
-Si falta alguna, el portal usa la versión liviana de `web/portal-wifi/assets/img/`.
+Si falta alguna, el portal usa la versión liviana de `portal/static/portal/img/`. Al reiniciar con `iniciar`, las
+fotos nuevas reciben su propia huella y ningún navegador usa la versión vieja.
