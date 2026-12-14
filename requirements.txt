@@ -1,9 +1,14 @@
 # CHBD015_RYT · Plataforma de Redes y Telecomunicaciones — dependencias (Python 3.12.3)
-# Estándar de tecnologías del castillo: Python 3.12.3 · Django 6.x · plantillas de Django · OWASP ASVS 5.0
+# Estándar de tecnologías del castillo: Python 3.12.3 · Django + REST Framework 6.1.4 · React 19 · PostgreSQL · ASVS 5.0
 # Versiones fijas (EST-DAT-001 A03, cadena de suministro): se revisan y actualizan cada mes.
 # Instalar:  python -m pip install -r requirements.txt
-Django==6.1.4          # framework web
-argon2-cffi==25.1.0    # hash de contraseñas Argon2id (EST-DAT-001 A04)
-whitenoise==6.12.0     # archivos estáticos con huella, comprimidos y con caché larga
-cheroot==11.1.2        # servidor WSGI de producción (Windows y Linux) con TLS para la plataforma
-openpyxl==3.1.5        # exportación a Excel con el formato estándar del castillo
+Django==6.1.4              # framework web
+djangorestframework==3.18.3  # API JSON de la plataforma y del portal
+psycopg[binary]==3.3.10    # conexión a PostgreSQL (CHBD015_RYT)
+argon2-cffi==25.1.0        # hash de contraseñas Argon2id (EST-DAT-001 A04)
+pyotp==2.12.5              # códigos TOTP del ingreso nivel 3 (RFC 6238)
+segno==1.6.6               # código QR para configurar la app de autenticación (se dibuja en el servidor)
+cryptography==51.0.1       # cifrado de los secretos TOTP (Fernet / AES)
+whitenoise==6.12.0         # archivos estáticos con huella, comprimidos y con caché larga
+cheroot==11.1.2            # servidor WSGI de producción (Windows y Linux) con TLS para la plataforma
+openpyxl==3.1.5            # exportación a Excel con el formato estándar del castillo

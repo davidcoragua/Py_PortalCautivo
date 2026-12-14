@@ -14,7 +14,7 @@ from types import SimpleNamespace
 
 from django.core.management.base import BaseCommand, CommandError
 
-from nucleo.bd import crear_esquema
+from nucleo.bd import verificar_esquema
 from panel.claves import error_codigo, error_politica
 from panel.models import ROLES
 from panel.usuarios import auditar, crear_o_actualizar
@@ -39,7 +39,7 @@ class Command(BaseCommand):
             raise CommandError(error)
         if clave != getpass.getpass("Repite la contraseña: "):
             raise CommandError("Las contraseñas no coinciden.")
-        crear_esquema()
+        verificar_esquema()
         crear_o_actualizar(codigo, clave, nombre, rol, quien="TERMINAL")
         auditar("usuario_creado", f"{codigo} · {nombre or '-'} · {ROLES[rol]} (desde la terminal)", "terminal", codigo=codigo)
         self.stdout.write(self.style.SUCCESS(f"✔ Cuenta {codigo} lista ({ROLES[rol]})."))

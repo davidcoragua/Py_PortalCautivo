@@ -8,24 +8,28 @@
 
 **Sistema:** Plataforma de Redes y Telecomunicaciones (**CHBD015_RYT**) y portal WiFi «El Rey Invita».
 
-Estándar de tecnologías del castillo (Tabla 12):
+Ficha del estándar del castillo (hoja BD, fila CHBD015):
 
 | Capa | Estándar | En este sistema |
 |---|---|---|
-| Lenguaje | Python | Python 3.12.3 (Django 6.x exige 3.12 o superior) |
-| Framework | Django 6.x | Django 6.1.4 |
-| Interfaz | HTML + CSS + JavaScript con plantillas de Django | `portal/templates`, `panel/templates` y sus carpetas `static/` |
-| Interfaz avanzada | React + TypeScript, opcional | No se usa |
-| Seguridad | OWASP ASVS 5.0 | Ver [seguridad-owasp.md](seguridad-owasp.md) |
+| Lenguaje | Python 3.12.3 | Python 3.12.3 |
+| Backend | Django + REST Framework 6.1.4 | Django 6.1.4 + Django REST Framework 3.18.3 |
+| Frontend | React 19.3.1 | React 19.3.1 + TypeScript, compilado con Vite en `frontend/` |
+| Motor de base de datos | PostgreSQL 16 | PostgreSQL 17 (el instalado; compatible con todo lo del 16) |
+| Seguridad de la base | ASVS 5.0 nivel 2 | Ver [seguridad-owasp.md](seguridad-owasp.md) |
+| Seguridad del ingreso | Nivel 3 | Contraseña Argon2id + código TOTP obligatorio |
+| Rama de GitHub | Py_RedesTelecom | `Py_RedesTelecom` |
 
 ## 1. Preparar el servidor
 
 Necesitas:
 - Una PC o mini-PC en la misma red que la consola UniFi, con **IP fija**.
 - **Python 3.12.3**. Si tienes varias versiones, el lanzador `py -3.12` elige la correcta (`py -0` las lista).
+- **PostgreSQL 17** (o 16) en el mismo servidor o en el servidor de bases de datos del castillo.
+- **Node.js 22 o superior**, solo para compilar la interfaz React (no se usa para atenderla).
 
 En la carpeta del proyecto, crea el entorno virtual e instala las dependencias (versiones fijas en `requirements.txt`:
-Django, argon2-cffi, whitenoise, cheroot y openpyxl):
+Django, Django REST Framework, psycopg, argon2-cffi, pyotp, segno, cryptography, whitenoise, cheroot y openpyxl):
 
 ```bash
 py -3.12 -m venv .venv
@@ -35,11 +39,31 @@ py -3.12 -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 ```
 
+Compila la interfaz React (queda en `frontend/dist`; Django la sirve con sus archivos estáticos):
+
+```bash
+cd frontend
+npm ci
+npm run build
+cd ..
+```
+
 Crea la configuración:
 
 ```bash
 copy .env.example .env
 ```
+
+Prepara la base de datos **una sola vez por entorno** (lo hace el DBA). El script pide la contraseña del usuario
+`postgres` (no la guarda), crea los roles `chbd015_ryt_owner`, `chbd015_ryt_app` y `chbd015_ryt_lectura` con
+contraseñas aleatorias, la base `CHBD015_RYT`, sus tablas y permisos, y escribe `DB_*` en el `.env`:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File base-de-datos\postgres\preparar_postgres.ps1 -Entorno PR
+```
+
+Al terminar muestra las contraseñas del dueño (DBA) y de lectura (Data Analítica) **una sola vez**: guárdalas en el
+gestor de contraseñas de Tecnología.
 
 Edita `.env`. Todas las opciones están explicadas dentro del archivo:
 
@@ -62,21 +86,32 @@ Arranca el sistema:
 ```
 
 `iniciar` reemplaza al antiguo `python -m servidor`. Antes de abrir los puertos:
-1. Crea las tablas y la vista que falten en `datos/CHBD015_RYT.db` (nunca borra datos).
+1. Verifica que existan las tablas y la vista de CHBD015_RYT en el entorno del `.env`; si falta algo, se detiene.
 2. Prepara los archivos estáticos con huella (`collectstatic`) en la carpeta `staticfiles/`.
 3. Crea la cuenta inicial con `ADMIN_USER` y `ADMIN_PASS` si la base no tiene ninguna.
 
 Debe mostrar:
 
 ```
-🏰 Plataforma de Redes y Telecomunicaciones (CHBD015_RYT · entorno PR) · BD: datos\CHBD015_RYT.db
+🏰 Plataforma de Redes y Telecomunicaciones (CHBD015_RYT · entorno PR) · BD: CHBD015_RYT
 📶 Portal WiFi «El Rey Invita»:   http://localhost:80/
 🔐 Plataforma de Redes y Telecomunicaciones: https://localhost:8088/admin
 ✔ Conectado a UniFi (UniFi OS) · sitio "default"
 ```
 
-El log `datos/logs/portal.log` y la llave secreta de Django `datos/.llave_secreta` se crean solos la primera vez
-(o pon tu propia llave en `DJANGO_SECRET_KEY`).
+El log `datos/logs/portal.log`, la llave secreta de Django `datos/.llave_secreta` y la llave que cifra los secretos TOTP
+`datos/.llave_totp` se crean solos la primera vez (o ponlas en `DJANGO_SECRET_KEY` y `TOTP_KEY`). Respalda
+`datos/.llave_totp`: si se pierde, cada colaborador vuelve a configurar su app de autenticación.
+
+### Primer ingreso (nivel 3)
+
+1. Escribe tu código de colaborador y tu contraseña.
+2. La primera vez aparece un **código QR**: escanéalo con Google Authenticator, Microsoft Authenticator o similar
+   (o escribe la clave que aparece debajo).
+3. Escribe el código de 6 dígitos que muestra la app. Desde entonces, cada ingreso pide contraseña + código.
+
+Si un colaborador pierde su celular, Soporte usa **Usuarios › Reiniciar verificación en dos pasos**: sus sesiones se
+cierran y en su próximo ingreso vuelve a escanear un QR nuevo.
 
 ### Cuentas desde la terminal
 
@@ -96,7 +131,7 @@ EST-DAT-001 la base ahora es **CHBD015_RYT**. Para copiar los datos:
 ```
 
 - La base anterior se abre **solo para lectura**: no se modifica y queda como legado (regla R7).
-- Solo corre sobre una base nueva **vacía** y conserva los mismos identificadores.
+- Solo corre sobre una base nueva **vacía** y conserva los mismos identificadores (y ajusta las secuencias de PostgreSQL).
 - Todo va en una transacción: si algo falla no queda nada a medias.
 - Las sesiones abiertas no se copian: cada colaborador vuelve a ingresar.
 - Las contraseñas antiguas (PBKDF2) se aceptan una vez y, en el primer ingreso, se vuelven a guardar con **Argon2id**.

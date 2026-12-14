@@ -25,7 +25,7 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from nucleo.bd import crear_esquema
+from nucleo.bd import verificar_esquema
 from panel.claves import error_politica
 from panel.models import Usuario
 from panel.usuarios import auditar, crear_o_actualizar
@@ -61,8 +61,8 @@ def _elegir(rnd: random.Random, opciones):
     return rnd.choices(valores, pesos)[0]
 
 
-def _iso(dt: datetime) -> str:
-    return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+def _iso(dt: datetime) -> datetime:
+    return dt.astimezone(timezone.utc)
 
 
 def _mac(rnd: random.Random, prefijo: str = "") -> str:
@@ -86,9 +86,9 @@ class Command(BaseCommand):
         error = error_politica(clave, SimpleNamespace(codigo="CH0001", nombre="Administrador de pruebas")) if clave else "falta la contraseña"
         if error:
             raise CommandError(f"Define DEMO_PASS (o ADMIN_PASS) con una contraseña válida para las cuentas demo: {error}")
-        crear_esquema()
+        verificar_esquema()
         if Visitante.objects.exists() or Usuario.objects.exists():
-            raise CommandError("La base ya tiene datos. Usa un archivo nuevo en DB_PATH para empezar limpio.")
+            raise CommandError("La base DE ya tiene datos: los datos demo solo se cargan en una base vacía.")
 
         rnd = random.Random(2026)
         hoy = datetime.now(LIMA).replace(minute=0, second=0, microsecond=0)

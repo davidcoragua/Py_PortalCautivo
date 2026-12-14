@@ -19,16 +19,32 @@ Registrada según el estándar **EST-DAT-001 v1.2** (Gobierno y Nomenclatura de 
 | Dominio | Tecnología (TEC) |
 | Subdominio | Redes y Telecomunicaciones (RYT) |
 | Nombre anterior (legado) | `BD_CH_PortalCautivo` · código CHBD001 |
-| Motor | SQLite 3 (incluido en Python 3.12.3) |
-| Clasificación | Confidencial |
+| BD padre · nivel | CHBD014_TEC · nivel 2 |
+| Motor | PostgreSQL 17 (el estándar indica 16; el 17 es compatible y es el instalado) |
+| Seguridad | OWASP ASVS 5.0 nivel 2 · ingreso a la plataforma nivel 3 (contraseña + TOTP) |
+| Clasificación | Confidencial · retención 1 año · respaldo diario · criticidad Alta |
+| Responsables | Data Owner: Jordan Buleje · Data Steward: Samir Vergara · DBA: Jesus Isique |
 | Datos personales | Sí (Ley N.° 29733) |
-| Entornos | DE (desarrollo), QA (pruebas), PR (producción) |
-| Archivo | `datos/CHBD015_RYT.db` (o `DB_PATH` del `.env`) |
-| Esquema | [`CHBD015_RYT.sql`](CHBD015_RYT.sql): `{E}` se reemplaza por el `ENTORNO` del `.env` al crear la base |
+| Entornos | DE (desarrollo), QA (pruebas), PR (producción); van en el nombre de cada tabla |
+| Esquema | [`postgres/CHBD015_RYT.sql`](postgres/CHBD015_RYT.sql): `{E}` se reemplaza por el entorno |
+| Permisos | [`postgres/CHBD015_RYT_permisos.sql`](postgres/CHBD015_RYT_permisos.sql) |
+| Preparación | [`postgres/preparar_postgres.ps1`](postgres/preparar_postgres.ps1) (la ejecuta el DBA, una vez por entorno) |
 
-El esquema lo crea `python manage.py iniciar` (solo `CREATE ... IF NOT EXISTS`: nunca borra datos). Los modelos de
-Django usan estas tablas tal cual, sin migraciones (`managed = False`). Para copiar los datos de la base anterior:
+El DBA despliega el esquema con scripts versionados (A08). La aplicación **no** crea ni cambia tablas: al arrancar
+verifica que existan y, si falta alguna, se detiene con un mensaje claro (A10). Los modelos de Django usan estas
+tablas tal cual, sin migraciones (`managed = False`). Para copiar los datos de la base anterior:
 `python manage.py migrar_legado datos/BD_CH_PortalCautivo.db` (la base anterior solo se lee).
+
+## Roles de PostgreSQL (mínimo privilegio · EST-DAT-001 A01 y A02)
+
+| Rol | Quién lo usa | Puede | No puede |
+|---|---|---|---|
+| `chbd015_ryt_owner` | DBA, solo para desplegar | Crear y cambiar tablas, vistas e índices | Iniciar sesión de la aplicación |
+| `chbd015_ryt_app` | La plataforma y el portal | `SELECT`, `INSERT`, `UPDATE` en las tablas; solo `INSERT` en `AUDITORIA` | `DELETE`, `TRUNCATE`, cambiar estructura, modificar la auditoría |
+| `chbd015_ryt_lectura` | Data Analítica | `SELECT` en las vistas `VW_` | Leer las tablas `TB_` |
+
+Ninguno es superusuario; las contraseñas son aleatorias (32 caracteres) y se guardan en el gestor de contraseñas de
+Tecnología. El usuario `postgres` solo lo usa el DBA para la preparación inicial.
 
 ## Nomenclatura (secciones 7 a 9 del estándar)
 
@@ -45,8 +61,10 @@ Django usan estas tablas tal cual, sin migraciones (`managed = False`). Para cop
 cerrada o una cuenta desactivada) y todas las consultas filtran `FLG_ACTIVO = 1`.
 
 `USR_CREACION` guarda quién creó el registro: el código del colaborador, `PORTAL` (lo registra el visitante desde el
-WiFi), `MIGRACION` (copiado de la base anterior) o `SISTEMA`. Las fechas `FHR_` están en UTC (ISO-8601); los reportes
-las muestran en hora de Lima (UTC−5).
+WiFi), `MIGRACION` (copiado de la base anterior) o `SISTEMA`. Las fechas `FHR_` son `TIMESTAMPTZ` (se guardan en UTC);
+los reportes las muestran en hora de Lima (`AT TIME ZONE 'America/Lima'`).
+
+En PostgreSQL los nombres en MAYÚSCULAS van entre comillas dobles: `SELECT "NOM_NOMBRES" FROM "TB_PR_CHBD015_VISITANTE"`.
 
 ## Registro para la hoja TABLAS
 
@@ -83,72 +101,74 @@ erDiagram
     USUARIO |o--o{ AUDITORIA : "genera"
 
     VISITANTE {
-        int ID_VISITANTE PK
-        text COD_TIPO_DOCUMENTO "DNI CE PAS"
-        text NUM_DOCUMENTO
-        text NOM_NOMBRES
-        text NOM_APELLIDOS
-        text DES_CORREO
-        text NUM_CELULAR "E.164"
-        int FLG_ACEPTA_PROMOCIONES
-        int CANT_VISITAS
+        bigint ID_VISITANTE PK
+        varchar COD_TIPO_DOCUMENTO "DNI CE PAS"
+        varchar NUM_DOCUMENTO
+        varchar NOM_NOMBRES
+        varchar NOM_APELLIDOS
+        varchar DES_CORREO
+        varchar NUM_CELULAR "E.164"
+        smallint FLG_ACEPTA_PROMOCIONES
+        integer CANT_VISITAS
     }
     PUNTO_ACCESO {
-        int ID_PUNTO_ACCESO PK
-        text COD_MAC UK
-        text NOM_PUNTO_ACCESO "Explanada, Perla..."
-        text NOM_ZONA
-        text COD_SITIO
+        bigint ID_PUNTO_ACCESO PK
+        varchar COD_MAC UK
+        varchar NOM_PUNTO_ACCESO "Explanada, Perla..."
+        varchar NOM_ZONA
+        varchar COD_SITIO
     }
     DISPOSITIVO {
-        int ID_DISPOSITIVO PK
-        text COD_MAC UK
-        int ID_VISITANTE FK
-        text FHR_PRIMERA_CONEXION
-        text FHR_ULTIMA_CONEXION
+        bigint ID_DISPOSITIVO PK
+        varchar COD_MAC UK
+        bigint ID_VISITANTE FK
+        timestamptz FHR_PRIMERA_CONEXION
+        timestamptz FHR_ULTIMA_CONEXION
     }
     VISITA {
-        int ID_VISITA PK
-        int ID_VISITANTE FK
-        int ID_DISPOSITIVO FK
-        int ID_PUNTO_ACCESO FK
-        text COD_TIPO_PROCEDENCIA "local region pais"
-        text NOM_PROCEDENCIA
-        int CANT_MINUTOS
-        text EST_VISITA
-        text FHR_INICIO
-        text FHR_EXPIRA
+        bigint ID_VISITA PK
+        bigint ID_VISITANTE FK
+        bigint ID_DISPOSITIVO FK
+        bigint ID_PUNTO_ACCESO FK
+        varchar COD_TIPO_PROCEDENCIA "local region pais"
+        varchar NOM_PROCEDENCIA
+        integer CANT_MINUTOS
+        varchar EST_VISITA
+        timestamptz FHR_INICIO
+        timestamptz FHR_EXPIRA
     }
     CONSENTIMIENTO {
-        int ID_CONSENTIMIENTO PK
-        int ID_VISITANTE FK
-        int ID_VISITA FK
-        text COD_TIPO_CONSENTIMIENTO "terminos promociones"
-        int FLG_ACEPTADO
-        text COD_VERSION_TERMINOS
-        text FHR_REGISTRO
+        bigint ID_CONSENTIMIENTO PK
+        bigint ID_VISITANTE FK
+        bigint ID_VISITA FK
+        varchar COD_TIPO_CONSENTIMIENTO "terminos promociones"
+        smallint FLG_ACEPTADO
+        varchar COD_VERSION_TERMINOS
+        timestamptz FHR_REGISTRO
     }
     USUARIO {
-        int ID_USUARIO PK
-        text COD_USUARIO UK "CH0347"
-        text NOM_USUARIO
-        text DES_CLAVE_HASH "Argon2id"
-        text COD_ROL "soporte comercial"
-        int FLG_DEBE_CAMBIAR_CLAVE
-        text FHR_ULTIMO_ACCESO
+        bigint ID_USUARIO PK
+        varchar COD_USUARIO UK "CH0347"
+        varchar NOM_USUARIO
+        varchar DES_CLAVE_HASH "Argon2id"
+        varchar DES_TOTP_SECRETO "cifrado (Fernet)"
+        smallint FLG_TOTP_ACTIVO
+        varchar COD_ROL "soporte comercial"
+        smallint FLG_DEBE_CAMBIAR_CLAVE
+        timestamptz FHR_ULTIMO_ACCESO
     }
     SESION {
-        int ID_SESION PK
-        text COD_TOKEN_HASH UK
-        int ID_USUARIO FK
-        text FHR_EXPIRA
+        bigint ID_SESION PK
+        varchar COD_TOKEN_HASH UK
+        bigint ID_USUARIO FK
+        timestamptz FHR_EXPIRA
     }
     AUDITORIA {
-        int ID_AUDITORIA PK
-        int ID_USUARIO FK
-        text COD_USUARIO
-        text COD_ACCION
-        text DES_DETALLE
+        bigint ID_AUDITORIA PK
+        bigint ID_USUARIO FK
+        varchar COD_USUARIO
+        varchar COD_ACCION
+        varchar DES_DETALLE
     }
 ```
 

@@ -8,9 +8,10 @@
 Estándar de tecnologías del castillo (Tabla 12) y de datos EST-DAT-001 v1.2:
 
   Lenguaje   Python 3.12.3
-  Framework  Django 6.x
-  Interfaz   HTML + CSS + JavaScript con plantillas de Django
-  Seguridad  OWASP ASVS 5.0 (ver docs/seguridad-owasp.md)
+  Backend    Django 6.1.4 + Django REST Framework (API JSON)
+  Frontend   React 19 + TypeScript (frontend/, compilado con Vite a frontend/dist)
+  Base       PostgreSQL 17 (el estándar indica 16)
+  Seguridad  OWASP ASVS 5.0 nivel 2 · ingreso nivel 3 con TOTP (ver docs/seguridad-owasp.md)
 
 Todo se configura con el archivo .env de la raíz (plantilla: .env.example).
 """
@@ -41,7 +42,7 @@ DATOS_DIR = Path(texto("DATA_DIR") or BASE_DIR / "datos")
 CODIGO_BD = "CHBD015"                 # [EMPRESA CH][BD][015] · registrada en la hoja BD del estándar
 NOMBRE_BD = "CHBD015_RYT"             # Tecnología › Redes y Telecomunicaciones (RYT)
 NOMBRE_BD_LEGADO = "BD_CH_PortalCautivo"   # nombre anterior (R7: se conserva para el linaje)
-ESQUEMA_BD = BASE_DIR / "base-de-datos" / f"{NOMBRE_BD}.sql"
+ESQUEMA_BD = BASE_DIR / "base-de-datos" / "postgres" / f"{NOMBRE_BD}.sql"
 # Entorno (sección 10): DE desarrollo · QA pruebas · PR producción. Va en el nombre de cada tabla: TB_PR_CHBD015_VISITA
 ENTORNO = "DE" if EN_PRUEBAS else texto("ENTORNO").upper()
 if ENTORNO not in ("DE", "QA", "PR"):
@@ -74,6 +75,26 @@ def _llave_secreta() -> str:
 
 
 SECRET_KEY = _llave_secreta()
+
+
+def _llave_totp() -> bytes:
+    """Llave Fernet que cifra los secretos TOTP (TOTP_KEY del .env o datos/.llave_totp, generada una vez)."""
+    from cryptography.fernet import Fernet
+
+    llave = texto("TOTP_KEY")
+    if llave:
+        return llave.encode()
+    if EN_PRUEBAS:
+        return Fernet.generate_key()
+    archivo = DATOS_DIR / ".llave_totp"
+    if not archivo.exists():
+        archivo.parent.mkdir(parents=True, exist_ok=True)
+        archivo.write_bytes(Fernet.generate_key())
+        archivo.chmod(0o600)
+    return archivo.read_bytes().strip()
+
+
+TOTP_LLAVE = _llave_totp()   # si se pierde, cada colaborador vuelve a configurar su TOTP
 DEBUG = booleano("DJANGO_DEBUG", False)
 
 
@@ -95,6 +116,7 @@ ALLOWED_HOSTS = [*_hosts_del_equipo(), *filter(None, (h.strip() for h in texto("
 # ---------------------------------------------------------------- aplicación
 INSTALLED_APPS = [
     "django.contrib.staticfiles",
+    "rest_framework",
     "nucleo",     # base común: seguridad, base de datos, arranque y letras
     "portal",     # portal WiFi «El Rey Invita» (visitantes)
     "panel",      # Plataforma de Redes y Telecomunicaciones (colaboradores)
@@ -128,18 +150,21 @@ TIME_ZONE = "America/Lima"
 USE_TZ = True
 
 
-# ---------------------------------------------------------------- base de datos (BD_CH_PortalCautivo · CHBD001)
-# Tablas del estándar (TB_<ENTORNO>_CHBD015_*): las crea base-de-datos/CHBD015_RYT.sql y los modelos de Django
-# las usan tal cual, sin migraciones (managed=False).
+# ---------------------------------------------------------------- base de datos CHBD015_RYT (PostgreSQL)
+# Tablas del estándar ("TB_<ENTORNO>_CHBD015_*"): las crea el DBA con base-de-datos/postgres/preparar_postgres.ps1.
+# Los modelos de Django las usan tal cual, sin migraciones (managed=False). La aplicación entra con el rol
+# chbd015_ryt_app: puede leer, insertar y actualizar, pero no borrar ni cambiar la estructura (EST-DAT-001 A01).
 DATABASES = {"default": {
-    "ENGINE": "django.db.backends.sqlite3",
-    "NAME": Path(texto("DB_PATH") or DATOS_DIR / f"{NOMBRE_BD}.db"),
-    "TEST": {"NAME": ":memory:"},
-    "OPTIONS": {
-        "timeout": 10,
-        "transaction_mode": "IMMEDIATE",
-        "init_command": "PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000; PRAGMA synchronous = NORMAL;",
-    },
+    "ENGINE": "django.db.backends.postgresql",
+    "NAME": texto("DB_NAME", NOMBRE_BD),
+    "USER": texto("DB_USER", "chbd015_ryt_app"),
+    "PASSWORD": texto("DB_PASSWORD"),            # solo en .env (nunca en el código ni en el repositorio)
+    "HOST": texto("DB_HOST", "localhost"),
+    "PORT": texto("DB_PORT", "5432"),
+    "CONN_MAX_AGE": 60,
+    "CONN_HEALTH_CHECKS": True,
+    "OPTIONS": {"connect_timeout": 10, "sslmode": texto("DB_SSLMODE", "prefer")},   # A04: TLS si el servidor lo ofrece
+    "TEST": {"NAME": f"test_{NOMBRE_BD}"},
 }}
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 TEST_RUNNER = "nucleo.pruebas.EjecutorDePruebas"
@@ -148,11 +173,30 @@ TEST_RUNNER = "nucleo.pruebas.EjecutorDePruebas"
 # ---------------------------------------------------------------- archivos estáticos (WhiteNoise)
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+FRONTEND_DIST = BASE_DIR / "frontend" / "dist"          # interfaz React compilada (npm run build)
+STATICFILES_DIRS = [("app", FRONTEND_DIST)] if FRONTEND_DIST.exists() else []
 STORAGES = {"staticfiles": {"BACKEND": (
     "django.contrib.staticfiles.storage.StaticFilesStorage" if EN_PRUEBAS
     else "nucleo.estaticos.ArchivosVersionados")}}
 WHITENOISE_USE_FINDERS = DEBUG
 WHITENOISE_MAX_AGE = 3600        # archivos sin huella; los versionados (con hash) se guardan un año
+
+
+def WHITENOISE_IMMUTABLE_FILE_TEST(ruta: str, url: str) -> bool:   # noqa: N802 (nombre que pide WhiteNoise)
+    import re
+
+    return url.startswith(f"{STATIC_URL}app/assets/") or bool(re.search(r"\.[0-9a-f]{12}\.\w+$", url))
+
+
+# ---------------------------------------------------------------- API (Django REST Framework)
+REST_FRAMEWORK = {
+    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],   # sin la interfaz navegable
+    "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],         # solo JSON (ASVS V4.1)
+    "DEFAULT_AUTHENTICATION_CLASSES": ["panel.api.SesionCastillo"],
+    "DEFAULT_PERMISSION_CLASSES": ["panel.api.ConSesion", "panel.api.ClaveDefinitiva"],
+    "UNAUTHENTICATED_USER": None,
+    "EXCEPTION_HANDLER": "panel.api.manejar_error",
+}
 
 
 # ---------------------------------------------------------------- contraseñas (ASVS V6.2 y V11.4)

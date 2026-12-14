@@ -8,8 +8,8 @@
    Plataforma de Redes y Telecomunicaciones · pantalla de ingreso
    Copia del login del ERP (estándar de los sistemas del castillo)
    ========================================================= */
-@font-face { font-family: "Manrope"; src: url("../comun/fuentes/Manrope.woff") format("woff"); font-weight: 200 800; font-style: normal; font-display: swap; }
-@font-face { font-family: "Prata"; src: url("../comun/fuentes/Prata.woff") format("woff"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Manrope"; src: url("/static/comun/fuentes/Manrope.woff") format("woff"); font-weight: 200 800; font-style: normal; font-display: swap; }
+@font-face { font-family: "Prata"; src: url("/static/comun/fuentes/Prata.woff") format("woff"); font-weight: 400; font-style: normal; font-display: swap; }
 :root {
   --sans: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --ink: #0f1b2d;
@@ -22,7 +22,7 @@ button, input { font: inherit; color: inherit; }
 .cuerpo-login { background: #fbf8f2; }
 .acceso { display: grid; grid-template-columns: 1fr 1fr; min-height: 100vh; position: relative; }
 .acceso__foto {
-  position: relative; background: #3b230d url("img/login-castillo.jpg") 58% center / cover no-repeat;
+  position: relative; background: #3b230d url("/static/panel/img/login-castillo.jpg") 58% center / cover no-repeat;
   display: flex; flex-direction: column; justify-content: space-between; padding: 28px 40px 34px; color: #fff; overflow: hidden;
 }
 .acceso__foto::before {   /* oscurece abajo para el lema y funde la foto con el fondo crema a la derecha */
@@ -75,6 +75,16 @@ button, input { font: inherit; color: inherit; }
 .acceso__ayuda-caja { margin-top: 12px; background: #f5efe5; border-radius: 10px; padding: 10px 12px; font-size: 11.5px; color: #5f554a; line-height: 1.5; }
 .acceso__pie { position: absolute; left: 0; right: 0; bottom: 16px; font-size: 10px; color: #8a8076; display: flex; align-items: center; gap: 6px; text-align: center; justify-content: center; }
 .acceso__pie svg { width: 12px; height: 12px; flex: none; }
+/* Segundo paso (ingreso nivel 3): código de la app de autenticación y, la primera vez, el QR para configurarla */
+.acceso__qr { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 0 0 16px; padding: 14px; border-radius: 12px; background: #fff; border: 1px solid #ece3d6; }
+.acceso__qr img { width: 168px; height: 168px; image-rendering: pixelated; }
+.acceso__pasos { margin: 0; padding-left: 18px; font-size: 11.5px; color: #5f554a; line-height: 1.5; align-self: stretch; }
+.acceso__secreto { font: 600 12px/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: .06em; color: #2a2118; background: #f5efe5; border-radius: 8px; padding: 6px 10px; text-align: center; word-break: break-word; user-select: all; }
+.acceso__secreto small { display: block; font: 600 10px/1.4 var(--sans); letter-spacing: 0; color: #8a8076; margin-bottom: 2px; }
+.acceso__campo input.acceso__codigo { font: 700 20px/1 ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: .5em; text-align: center; height: 46px; padding-left: calc(12px + .25em); }
+.acceso__volver { display: block; margin: 14px auto 0; border: 0; background: none; padding: 0; color: #9a6a2f; font-weight: 600; cursor: pointer; font-size: 11.5px; }
+.acceso__volver:hover { text-decoration: underline; }
+.acceso__volver:focus-visible { outline: 3px solid rgba(201,154,98,.5); outline-offset: 2px; }
 .spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); border-top-color: #fff; animation: giro .7s linear infinite; }
 @keyframes giro { to { transform: rotate(360deg); } }
 @media (max-width: 900px) {

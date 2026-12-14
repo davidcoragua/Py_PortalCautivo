@@ -6,20 +6,20 @@
 """Modelos del portal WiFi sobre las tablas del estándar EST-DAT-001 (TB_<ENTORNO>_CHBD015_*).
 
 managed = False: Django no crea ni altera estas tablas; las define base-de-datos/CHBD015_RYT.sql.
-Las fechas (FHR_) se guardan como texto ISO-8601 en UTC, igual que en todo el esquema.
+Las fechas y horas (FHR_) son TIMESTAMPTZ en UTC.
 """
 from django.db import models
 
 from config.settings import objeto_bd
-from nucleo.bd import ahora_utc
+from nucleo.bd import ahora
 
 
 class Auditable(models.Model):
     """Campos de auditoría obligatorios en toda tabla TB (sección 9 del estándar)."""
     usr_creacion = models.TextField(db_column="USR_CREACION", default="SISTEMA")
-    fhr_creacion = models.TextField(db_column="FHR_CREACION", default=ahora_utc)
+    fhr_creacion = models.DateTimeField(db_column="FHR_CREACION", default=ahora)
     usr_modificacion = models.TextField(db_column="USR_MODIFICACION", null=True)
-    fhr_modificacion = models.TextField(db_column="FHR_MODIFICACION", null=True)
+    fhr_modificacion = models.DateTimeField(db_column="FHR_MODIFICACION", null=True)
     flg_activo = models.IntegerField(db_column="FLG_ACTIVO", default=1)
 
     class Meta:
@@ -27,7 +27,7 @@ class Auditable(models.Model):
 
 
 class Visitante(Auditable):
-    id = models.AutoField(primary_key=True, db_column="ID_VISITANTE")
+    id = models.BigAutoField(primary_key=True, db_column="ID_VISITANTE")
     cod_tipo_documento = models.TextField(db_column="COD_TIPO_DOCUMENTO")
     num_documento = models.TextField(db_column="NUM_DOCUMENTO")
     nom_nombres = models.TextField(db_column="NOM_NOMBRES")
@@ -43,7 +43,7 @@ class Visitante(Auditable):
 
 
 class PuntoAcceso(Auditable):
-    id = models.AutoField(primary_key=True, db_column="ID_PUNTO_ACCESO")
+    id = models.BigAutoField(primary_key=True, db_column="ID_PUNTO_ACCESO")
     cod_mac = models.TextField(db_column="COD_MAC", unique=True)
     nom_punto_acceso = models.TextField(db_column="NOM_PUNTO_ACCESO", null=True)
     nom_zona = models.TextField(db_column="NOM_ZONA", null=True)
@@ -55,11 +55,11 @@ class PuntoAcceso(Auditable):
 
 
 class Dispositivo(Auditable):
-    id = models.AutoField(primary_key=True, db_column="ID_DISPOSITIVO")
+    id = models.BigAutoField(primary_key=True, db_column="ID_DISPOSITIVO")
     cod_mac = models.TextField(db_column="COD_MAC", unique=True)
     visitante = models.ForeignKey(Visitante, models.DO_NOTHING, db_column="ID_VISITANTE", null=True)
-    fhr_primera_conexion = models.TextField(db_column="FHR_PRIMERA_CONEXION")
-    fhr_ultima_conexion = models.TextField(db_column="FHR_ULTIMA_CONEXION")
+    fhr_primera_conexion = models.DateTimeField(db_column="FHR_PRIMERA_CONEXION")
+    fhr_ultima_conexion = models.DateTimeField(db_column="FHR_ULTIMA_CONEXION")
 
     class Meta:
         managed = False
@@ -67,7 +67,7 @@ class Dispositivo(Auditable):
 
 
 class Visita(Auditable):
-    id = models.AutoField(primary_key=True, db_column="ID_VISITA")
+    id = models.BigAutoField(primary_key=True, db_column="ID_VISITA")
     visitante = models.ForeignKey(Visitante, models.DO_NOTHING, db_column="ID_VISITANTE")
     dispositivo = models.ForeignKey(Dispositivo, models.DO_NOTHING, db_column="ID_DISPOSITIVO", null=True)
     punto_acceso = models.ForeignKey(PuntoAcceso, models.DO_NOTHING, db_column="ID_PUNTO_ACCESO", null=True)
@@ -80,8 +80,8 @@ class Visita(Auditable):
     cant_minutos = models.IntegerField(db_column="CANT_MINUTOS")
     est_visita = models.TextField(db_column="EST_VISITA", default="pendiente")
     des_error = models.TextField(db_column="DES_ERROR", null=True)
-    fhr_inicio = models.TextField(db_column="FHR_INICIO")
-    fhr_expira = models.TextField(db_column="FHR_EXPIRA", null=True)
+    fhr_inicio = models.DateTimeField(db_column="FHR_INICIO")
+    fhr_expira = models.DateTimeField(db_column="FHR_EXPIRA", null=True)
 
     class Meta:
         managed = False
@@ -89,14 +89,14 @@ class Visita(Auditable):
 
 
 class Consentimiento(Auditable):
-    id = models.AutoField(primary_key=True, db_column="ID_CONSENTIMIENTO")
+    id = models.BigAutoField(primary_key=True, db_column="ID_CONSENTIMIENTO")
     visitante = models.ForeignKey(Visitante, models.DO_NOTHING, db_column="ID_VISITANTE")
     visita = models.ForeignKey(Visita, models.DO_NOTHING, db_column="ID_VISITA", null=True)
     cod_tipo_consentimiento = models.TextField(db_column="COD_TIPO_CONSENTIMIENTO")
     flg_aceptado = models.IntegerField(db_column="FLG_ACEPTADO")
     cod_version_terminos = models.TextField(db_column="COD_VERSION_TERMINOS")
     cod_ip = models.TextField(db_column="COD_IP", null=True)
-    fhr_registro = models.TextField(db_column="FHR_REGISTRO")
+    fhr_registro = models.DateTimeField(db_column="FHR_REGISTRO")
 
     class Meta:
         managed = False

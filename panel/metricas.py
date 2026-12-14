@@ -16,7 +16,7 @@ import re
 from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 
-from nucleo.bd import ahora_utc, filas, fila, tabla, tuplas, valor
+from nucleo.bd import ahora, filas, fila, tabla, tuplas, valor
 from nucleo.seguridad import para_log
 from portal.models import PuntoAcceso
 
@@ -30,7 +30,7 @@ MAC_RE = re.compile(r"^([0-9a-f]{2}:){5}[0-9a-f]{2}$")
 
 VISITANTE, VISITA, PUNTO, DISPOSITIVO, CONSENTIMIENTO = (
     tabla("VISITANTE"), tabla("VISITA"), tabla("PUNTO_ACCESO"), tabla("DISPOSITIVO"), tabla("CONSENTIMIENTO"))
-F_VISITA = "v.FLG_ACTIVO = 1 AND date(v.FHR_INICIO, '-5 hours') BETWEEN ? AND ?"   # periodo en hora de Lima
+F_VISITA = "v.FLG_ACTIVO = 1 AND to_char((v.FHR_INICIO AT TIME ZONE 'America/Lima'), 'YYYY-MM-DD') BETWEEN ? AND ?"   # periodo en hora de Lima
 J_ANTENA = f"{VISITA} v JOIN {PUNTO} pa ON pa.ID_PUNTO_ACCESO = v.ID_PUNTO_ACCESO"
 
 
@@ -67,7 +67,7 @@ def _indicadores(d: str, h: str) -> dict:
     r = fila(f"""SELECT COUNT(*) AS visitas, COUNT(DISTINCT ID_VISITANTE) AS unicos,
                         COUNT(DISTINCT CASE WHEN COD_TIPO_PROCEDENCIA = 'pais' THEN ID_VISITANTE END) AS extranjeros
                  FROM {VISITA} v WHERE {F_VISITA}""", (d, h))
-    nuevos = valor(f"SELECT COUNT(*) FROM {VISITANTE} WHERE FLG_ACTIVO = 1 AND date(FHR_CREACION, '-5 hours') BETWEEN ? AND ?",
+    nuevos = valor(f"SELECT COUNT(*) FROM {VISITANTE} WHERE FLG_ACTIVO = 1 AND to_char((FHR_CREACION AT TIME ZONE 'America/Lima'), 'YYYY-MM-DD') BETWEEN ? AND ?",
                    (d, h))
     promos = valor(f"""SELECT COUNT(DISTINCT p.ID_VISITANTE) FROM {VISITA} v
                        JOIN {VISITANTE} p ON p.ID_VISITANTE = v.ID_VISITANTE
@@ -84,10 +84,10 @@ def resumen(d: str, h: str) -> dict:
     kpi, previo = _indicadores(d, h), _indicadores(pd, ph)
 
     por_dia = {f["dia"]: f for f in filas(f"""
-        SELECT date(v.FHR_INICIO, '-5 hours') AS dia, COUNT(*) AS visitas, COUNT(DISTINCT ID_VISITANTE) AS visitantes
+        SELECT to_char((v.FHR_INICIO AT TIME ZONE 'America/Lima'), 'YYYY-MM-DD') AS dia, COUNT(*) AS visitas, COUNT(DISTINCT ID_VISITANTE) AS visitantes
         FROM {VISITA} v WHERE {F_VISITA} GROUP BY dia""", (d, h))}
-    nuevos_dia = dict(tuplas(f"SELECT date(FHR_CREACION, '-5 hours'), COUNT(*) FROM {VISITANTE} "
-                             "WHERE FLG_ACTIVO = 1 AND date(FHR_CREACION, '-5 hours') BETWEEN ? AND ? GROUP BY 1", (d, h)))
+    nuevos_dia = dict(tuplas(f"SELECT to_char((FHR_CREACION AT TIME ZONE 'America/Lima'), 'YYYY-MM-DD'), COUNT(*) FROM {VISITANTE} "
+                             "WHERE FLG_ACTIVO = 1 AND to_char((FHR_CREACION AT TIME ZONE 'America/Lima'), 'YYYY-MM-DD') BETWEEN ? AND ? GROUP BY 1", (d, h)))
     serie = []
     for i in range(dias):
         dia = (d0 + timedelta(days=i)).isoformat()
@@ -96,11 +96,11 @@ def resumen(d: str, h: str) -> dict:
                       "visitantes": f["visitantes"] if f else 0, "nuevos": nuevos_dia.get(dia, 0)})
 
     horas = [0] * 24
-    for hora, n in tuplas(f"SELECT CAST(strftime('%H', v.FHR_INICIO, '-5 hours') AS INTEGER), COUNT(*) "
+    for hora, n in tuplas(f"SELECT CAST(EXTRACT(HOUR FROM (v.FHR_INICIO AT TIME ZONE 'America/Lima')) AS INTEGER), COUNT(*) "
                           f"FROM {VISITA} v WHERE {F_VISITA} GROUP BY 1", (d, h)):
         horas[hora] = n
     semana = [0] * 7   # 0 = domingo
-    for dia, n in tuplas(f"SELECT CAST(strftime('%w', v.FHR_INICIO, '-5 hours') AS INTEGER), COUNT(*) "
+    for dia, n in tuplas(f"SELECT CAST(EXTRACT(DOW FROM (v.FHR_INICIO AT TIME ZONE 'America/Lima')) AS INTEGER), COUNT(*) "
                          f"FROM {VISITA} v WHERE {F_VISITA} GROUP BY 1", (d, h)):
         semana[dia] = n
 
@@ -147,8 +147,8 @@ def clientes(qs) -> dict:
     q = g("q")[:80]
     if q:   # el texto se escapa para LIKE y viaja como parámetro
         patron = "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
-        donde.append("""(p.NOM_NOMBRES || ' ' || p.NOM_APELLIDOS LIKE ? ESCAPE '\\' OR p.NUM_DOCUMENTO LIKE ? ESCAPE '\\'
-                         OR p.DES_CORREO LIKE ? ESCAPE '\\' OR p.NUM_CELULAR LIKE ? ESCAPE '\\')""")
+        donde.append("""(p.NOM_NOMBRES || ' ' || p.NOM_APELLIDOS ILIKE ? ESCAPE '\\' OR p.NUM_DOCUMENTO ILIKE ? ESCAPE '\\'
+                         OR p.DES_CORREO ILIKE ? ESCAPE '\\' OR p.NUM_CELULAR ILIKE ? ESCAPE '\\')""")
         args += [patron] * 4
     if g("tipo") in ("local", "region", "pais"):
         donde.append(f"EXISTS (SELECT 1 FROM {VISITA} x WHERE x.ID_VISITANTE = p.ID_VISITANTE AND x.FLG_ACTIVO = 1 "
@@ -162,7 +162,7 @@ def clientes(qs) -> dict:
         args += [g("desde"), g("hasta")]
     orden = {   # lista cerrada: el usuario solo elige una clave
         "reciente": "s.ultima DESC", "visitas": "s.n DESC, s.ultima DESC",
-        "nombre": "p.NOM_NOMBRES COLLATE NOCASE, p.NOM_APELLIDOS COLLATE NOCASE", "antiguos": "s.primera ASC",
+        "nombre": "lower(p.NOM_NOMBRES), lower(p.NOM_APELLIDOS)", "antiguos": "s.primera ASC",
     }.get(g("orden"), "s.ultima DESC")
     base = f"""FROM {VISITANTE} p
                JOIN (SELECT ID_VISITANTE, COUNT(*) AS n, MAX(FHR_INICIO) AS ultima, MIN(FHR_INICIO) AS primera
@@ -228,7 +228,7 @@ def antenas(d: str, h: str) -> dict:
     for f in filas(f"""
         SELECT pa.COD_MAC AS mac, COUNT(*) AS visitas, COUNT(DISTINCT v.ID_VISITANTE) AS clientes,
                COUNT(DISTINCT CASE WHEN v.COD_TIPO_PROCEDENCIA = 'pais' THEN v.ID_VISITANTE END) AS extranjeros,
-               COUNT(DISTINCT CASE WHEN date(p.FHR_CREACION, '-5 hours') BETWEEN ? AND ? THEN p.ID_VISITANTE END) AS nuevos
+               COUNT(DISTINCT CASE WHEN to_char((p.FHR_CREACION AT TIME ZONE 'America/Lima'), 'YYYY-MM-DD') BETWEEN ? AND ? THEN p.ID_VISITANTE END) AS nuevos
         FROM {J_ANTENA} JOIN {VISITANTE} p ON p.ID_VISITANTE = v.ID_VISITANTE
         WHERE {F_VISITA} GROUP BY pa.COD_MAC""", (d, h, d, h)):
         ap(f["mac"]).update(visitas=f["visitas"], clientes=f["clientes"], extranjeros=f["extranjeros"], nuevos=f["nuevos"])
@@ -236,14 +236,14 @@ def antenas(d: str, h: str) -> dict:
         ap(mac)["previo"] = n
     for mac, ultima in tuplas(f"SELECT pa.COD_MAC, MAX(v.FHR_INICIO) FROM {J_ANTENA} WHERE v.FLG_ACTIVO = 1 GROUP BY 1"):
         ap(mac)["ultima"] = ultima
-    for mac, hora, n in tuplas(f"""SELECT pa.COD_MAC, CAST(strftime('%H', v.FHR_INICIO, '-5 hours') AS INTEGER), COUNT(*)
+    for mac, hora, n in tuplas(f"""SELECT pa.COD_MAC, CAST(EXTRACT(HOUR FROM (v.FHR_INICIO AT TIME ZONE 'America/Lima')) AS INTEGER), COUNT(*)
                                    FROM {J_ANTENA} WHERE {F_VISITA} GROUP BY 1, 2""", (d, h)):
         ap(mac)["horas"][hora] = n
-    for mac, dia, n in tuplas(f"""SELECT pa.COD_MAC, CAST(strftime('%w', v.FHR_INICIO, '-5 hours') AS INTEGER), COUNT(*)
+    for mac, dia, n in tuplas(f"""SELECT pa.COD_MAC, CAST(EXTRACT(DOW FROM (v.FHR_INICIO AT TIME ZONE 'America/Lima')) AS INTEGER), COUNT(*)
                                   FROM {J_ANTENA} WHERE {F_VISITA} GROUP BY 1, 2""", (d, h)):
         ap(mac)["semana"][dia] = n
     indice = {dia: i for i, dia in enumerate(fechas)}
-    for mac, dia, n in tuplas(f"""SELECT pa.COD_MAC, date(v.FHR_INICIO, '-5 hours'), COUNT(*)
+    for mac, dia, n in tuplas(f"""SELECT pa.COD_MAC, to_char((v.FHR_INICIO AT TIME ZONE 'America/Lima'), 'YYYY-MM-DD'), COUNT(*)
                                   FROM {J_ANTENA} WHERE {F_VISITA} GROUP BY 1, 2""", (d, h)):
         if dia in indice:
             ap(mac)["serie"][indice[dia]] = n
@@ -264,7 +264,7 @@ def guardar_antena(mac: str, nombre: str, zona: str, quien, ip: str) -> str | No
     nombre, zona = " ".join(nombre.split())[:40], " ".join(zona.split())[:40]
     if not nombre:
         return "Ponle un nombre a la antena"
-    t = ahora_utc()
+    t = ahora()
     antena, creada = PuntoAcceso.objects.get_or_create(
         cod_mac=mac, defaults={"nom_punto_acceso": nombre, "nom_zona": zona or None,
                                "usr_creacion": quien.cod_usuario, "fhr_creacion": t})

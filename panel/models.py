@@ -16,17 +16,21 @@ ROLES = {
 
 
 class Usuario(Auditable):
-    id = models.AutoField(primary_key=True, db_column="ID_USUARIO")
+    id = models.BigAutoField(primary_key=True, db_column="ID_USUARIO")
     cod_usuario = models.TextField(db_column="COD_USUARIO", unique=True)
     nom_usuario = models.TextField(db_column="NOM_USUARIO")
     des_clave_hash = models.TextField(db_column="DES_CLAVE_HASH")
+    des_totp_secreto = models.TextField(db_column="DES_TOTP_SECRETO", null=True)   # cifrado (ingreso nivel 3)
+    flg_totp_activo = models.IntegerField(db_column="FLG_TOTP_ACTIVO", default=0)
     cod_rol = models.TextField(db_column="COD_ROL", default="soporte")
     flg_debe_cambiar_clave = models.IntegerField(db_column="FLG_DEBE_CAMBIAR_CLAVE", default=0)
-    fhr_ultimo_acceso = models.TextField(db_column="FHR_ULTIMO_ACCESO", null=True)
+    fhr_ultimo_acceso = models.DateTimeField(db_column="FHR_ULTIMO_ACCESO", null=True)
 
     class Meta:
         managed = False
         db_table = objeto_bd("TB", "USUARIO")
+
+    is_authenticated = True   # Django REST Framework lo pide al usuario autenticado
 
     # atributos que usa el validador de contraseñas de Django (no parecerse al código ni al nombre)
     @property
@@ -39,12 +43,12 @@ class Usuario(Auditable):
 
 
 class Sesion(Auditable):
-    id = models.AutoField(primary_key=True, db_column="ID_SESION")
+    id = models.BigAutoField(primary_key=True, db_column="ID_SESION")
     cod_token_hash = models.TextField(db_column="COD_TOKEN_HASH", unique=True)
     usuario = models.ForeignKey(Usuario, models.DO_NOTHING, db_column="ID_USUARIO")
     cod_ip = models.TextField(db_column="COD_IP", null=True)
     des_user_agent = models.TextField(db_column="DES_USER_AGENT", null=True)
-    fhr_expira = models.TextField(db_column="FHR_EXPIRA")
+    fhr_expira = models.DateTimeField(db_column="FHR_EXPIRA")
 
     class Meta:
         managed = False
@@ -52,7 +56,7 @@ class Sesion(Auditable):
 
 
 class Auditoria(Auditable):
-    id = models.AutoField(primary_key=True, db_column="ID_AUDITORIA")
+    id = models.BigAutoField(primary_key=True, db_column="ID_AUDITORIA")
     usuario = models.ForeignKey(Usuario, models.DO_NOTHING, db_column="ID_USUARIO", null=True)
     cod_usuario = models.TextField(db_column="COD_USUARIO", null=True)
     cod_accion = models.TextField(db_column="COD_ACCION")

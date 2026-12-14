@@ -14,7 +14,7 @@ def cargar_env(ruta: Path) -> None:
     """Carga CLAVE=VALOR de .env sin pisar variables ya definidas en el sistema."""
     if not ruta.exists():
         return
-    for linea in ruta.read_text(encoding="utf-8").splitlines():
+    for linea in ruta.read_text(encoding="utf-8-sig").splitlines():
         linea = linea.strip()
         if not linea or linea.startswith("#") or "=" not in linea:
             continue

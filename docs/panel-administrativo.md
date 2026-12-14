@@ -6,8 +6,12 @@
 -->
 # Plataforma de Redes y Telecomunicaciones
 
-Dirección: **`https://<IP-del-servidor>:8088/admin`** (o `http://` si aún no tiene certificado). Se ingresa con el
-**código de colaborador** y la contraseña.
+Dirección: **`https://<IP-del-servidor>:8088/admin`** (o `http://` si aún no tiene certificado). Se ingresa en dos
+pasos (**ingreso nivel 3**): el **código de colaborador** con la contraseña y, luego, el **código de 6 dígitos** de la
+app de autenticación del celular (Google Authenticator, Microsoft Authenticator o similar).
+
+**Primer ingreso:** después de la contraseña aparece un código QR. Escanéalo con la app (o escribe la clave que aparece
+debajo) y escribe el código de 6 dígitos que muestra. Desde entonces, la app genera un código nuevo cada 30 segundos.
 
 La plataforma tiene su propio puerto. En el puerto del WiFi (80) la ruta `/admin` no existe, así que los visitantes
 no pueden ni siquiera ver la pantalla de ingreso. El botón **Regresar al Reino** (al pie del menú) abre el Panel del
@@ -59,7 +63,8 @@ Tiene el rol Soporte.
 ```
 
 En *Usuarios y auditoría* también puedes restablecer contraseñas, desactivar la cuenta de quien deja el castillo
-(su historial se conserva: nada se borra) y cambiar el área de un colaborador.
+(su historial se conserva: nada se borra), cambiar el área de un colaborador y **reiniciar la verificación en dos
+pasos** de quien perdió o cambió de celular: sus sesiones se cierran y en su próximo ingreso escanea un QR nuevo.
 
 ## Contraseñas
 

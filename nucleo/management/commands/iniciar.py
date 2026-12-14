@@ -41,11 +41,11 @@ class Command(BaseCommand):
     help = "Inicia el portal WiFi y la Plataforma de Redes y Telecomunicaciones."
 
     def handle(self, *args, **opciones):
-        from nucleo.bd import crear_esquema
+        from nucleo.bd import verificar_esquema
         from panel.usuarios import asegurar_cuenta_inicial
         from portal import unifi
 
-        crear_esquema()
+        verificar_esquema()   # A10: sin las tablas del DBA no arranca
         call_command("collectstatic", interactive=False, verbosity=0)
         asegurar_cuenta_inicial(settings.ADMIN_USUARIO, settings.ADMIN_CLAVE)
         mostrar = lambda h: "localhost" if h == "0.0.0.0" else h  # noqa: E731

@@ -14,13 +14,13 @@ Controles (OWASP ASVS 5.0 · Top 10:2025 · EST-DAT-001 sección 14):
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 
 from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.db.models import F
 
-from nucleo.bd import ahora_utc
+from nucleo.bd import ahora
 from nucleo.seguridad import LimiteIntentos
 
 from . import unifi
@@ -35,7 +35,7 @@ limite = LimiteIntentos(maximo=8, ventana_segundos=60)
 
 def _guardar(r: Registro, ip: str, user_agent: str, sitio: str) -> int:
     """Visitante + dispositivo + antena + visita + consentimientos en una sola transacción. Devuelve el id de la visita."""
-    t = ahora_utc()
+    t = ahora()
     with transaction.atomic():
         datos = {"nom_nombres": r.nombre, "nom_apellidos": r.apellido, "des_correo": r.correo,
                  "num_celular": r.celular, "flg_acepta_promociones": int(r.acepta_promociones)}
@@ -82,9 +82,9 @@ def _guardar(r: Registro, ip: str, user_agent: str, sitio: str) -> int:
 def _marcar(visita_id: int, estado: str, *, minutos: int = 0, error: str | None = None) -> None:
     expira = None
     if estado == "autorizado" and minutos:
-        expira = (datetime.now(timezone.utc) + timedelta(minutes=minutos)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        expira = ahora() + timedelta(minutes=minutos)
     Visita.objects.filter(pk=visita_id).update(est_visita=estado, des_error=(error or "")[:300] or None, fhr_expira=expira,
-                                                usr_modificacion=USUARIO_PORTAL, fhr_modificacion=ahora_utc())
+                                                usr_modificacion=USUARIO_PORTAL, fhr_modificacion=ahora())
 
 
 def registrar(datos: dict, ip: str, user_agent: str) -> tuple[int, dict]:

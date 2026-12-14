@@ -3,187 +3,192 @@
 # Desarrollado por: David Coragua
 # Versión: V1.0
 
-"""Vistas de la Plataforma de Redes y Telecomunicaciones (/admin/...): páginas, API JSON y Excel.
+"""Plataforma de Redes y Telecomunicaciones (/admin/...): páginas de la interfaz React, API JSON (Django REST
+Framework) y Excel.
 
-Control de acceso (ASVS 5.0 V8 · EST-DAT-001 A01):
-  · Toda la API exige sesión; las acciones de cambio solo el rol Soporte; con contraseña temporal solo se puede
-    cambiarla. Cada rechazo queda en la auditoría.
-  · CSRF (ASVS V3.5): token de Django en cada POST (cabecera X-CSRFToken) y cookies SameSite=Strict.
-  · Cookie de sesión HttpOnly, SameSite=Strict, Path=/admin y Secure con HTTPS (ASVS V3.3).
+Control de acceso (ASVS 5.0 V8 · EST-DAT-001 A01): toda la API exige sesión (ingreso nivel 3: contraseña + TOTP);
+las acciones de cambio solo el rol Soporte; con contraseña temporal solo se puede cambiarla.
 """
 from __future__ import annotations
 
-from functools import wraps
-
 from django.conf import settings
-from django.http import HttpResponse, JsonResponse
-from django.shortcuts import redirect, render
-from django.views.decorators.http import require_GET, require_http_methods, require_POST
+from django.http import HttpResponse
+from django.middleware.csrf import get_token
+from django.shortcuts import redirect
+from django.views.decorators.csrf import ensure_csrf_cookie
+from django.views.decorators.http import require_GET
+from rest_framework.decorators import api_view, authentication_classes, permission_classes
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
 
-from nucleo.seguridad import ip_cliente, leer_json
+from nucleo.interfaz import pagina_react
+from nucleo.seguridad import ip_cliente
 
 from . import autenticacion, metricas, usuarios
+from .api import COOKIE, ClaveDefinitiva, ConSesion, EsSoporte, SesionCastillo
 from .models import ROLES
 
-COOKIE = "castillo_admin"
 TIPO_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-
-
-# ---------------------------------------------------------------- utilidades
-def _token(request) -> str | None:
-    return request.COOKIES.get(COOKIE) or None
+SOPORTE = [ConSesion, ClaveDefinitiva, EsSoporte]
 
 
 def _ok(error: str | None = None):
-    return JsonResponse({"ok": False, "error": error}, status=400) if error else JsonResponse({"ok": True})
+    return Response({"ok": False, "error": error}, status=400) if error else Response({"ok": True})
 
 
-def _denegar(request, motivo: str):
-    usuarios.auditar("acceso_denegado", f"{request.path}: {motivo}", ip_cliente(request), request.usuario)
-    return JsonResponse({"ok": False, "error": motivo}, status=403)
+def _texto(datos, clave: str, largo: int = 200) -> str:
+    return str(datos.get(clave, "") if isinstance(datos, dict) else "")[:largo]
 
 
-def _json(request) -> dict:
-    return leer_json(request) or {}
-
-
-def con_sesion(vista=None, *, soporte: bool = False, permitir_temporal: bool = False):
-    """Exige sesión vigente (401); opcionalmente rol Soporte (403) y contraseña definitiva."""
-    def decorador(funcion):
-        @wraps(funcion)
-        def envoltura(request, *args, **kwargs):
-            request.usuario = autenticacion.usuario_de(_token(request))
-            if not request.usuario:
-                return JsonResponse({"ok": False, "error": "Sesión expirada. Vuelve a ingresar."}, status=401)
-            if request.usuario.flg_debe_cambiar_clave and not permitir_temporal:
-                return JsonResponse({"ok": False, "error": "Debes cambiar tu contraseña temporal.", "debeCambiar": True},
-                                    status=403)
-            if soporte and request.usuario.cod_rol != "soporte":
-                return _denegar(request, "Solo el área de Soporte, Redes y Telecomunicaciones puede hacer esto.")
-            return funcion(request, *args, **kwargs)
-        return envoltura
-    return decorador(vista) if vista else decorador
-
-
-# ---------------------------------------------------------------- páginas
+# ---------------------------------------------------------------- páginas (interfaz React)
 @require_GET
+@ensure_csrf_cookie
 def inicio(request):
-    if not autenticacion.usuario_de(_token(request)):
+    if not autenticacion.usuario_de(request.COOKIES.get(COOKIE)):
         return redirect("panel:login")
-    return render(request, "panel/panel.html", {"erp_puerto": settings.ERP_PUERTO})
+    return pagina_react(request, "panel.html", {"ERP_PUERTO": str(settings.ERP_PUERTO)})
 
 
 @require_GET
+@ensure_csrf_cookie
 def pagina_login(request):
-    if autenticacion.usuario_de(_token(request)):
+    if autenticacion.usuario_de(request.COOKIES.get(COOKIE)):
         return redirect("panel:inicio")
-    return render(request, "panel/login.html")
+    return pagina_react(request, "login.html")
 
 
-# ---------------------------------------------------------------- sesión
-@require_POST
+# ---------------------------------------------------------------- ingreso nivel 3 (sin sesión: CSRF de Django)
+def _exigir_csrf(request):
+    from .api import _Csrf
+
+    return _Csrf(lambda r: None).process_view(request._request, None, (), {})
+
+
+@api_view(["POST"])
+@authentication_classes([])
+@permission_classes([AllowAny])
 def login(request):
-    datos = _json(request)
-    codigo = str(datos.get("usuario", ""))[:60].strip()
-    clave = str(datos.get("clave", ""))[:200]
+    """Paso 1: código + contraseña → desafío para el código TOTP (o QR para configurarlo la primera vez)."""
+    if _exigir_csrf(request):
+        return Response({"ok": False, "error": "Solicitud no permitida. Recarga la página e inténtalo de nuevo."}, status=403)
+    codigo, clave = _texto(request.data, "usuario", 60).strip(), _texto(request.data, "clave")
     if not codigo or not clave:
-        return JsonResponse({"ok": False, "error": "Ingresa tu usuario y contraseña."}, status=400)
-    token, error = autenticacion.iniciar_sesion(codigo, clave, ip_cliente(request), request.headers.get("User-Agent", ""))
+        return Response({"ok": False, "error": "Ingresa tu usuario y contraseña."}, status=400)
+    paso, error = autenticacion.verificar_clave(codigo, clave, ip_cliente(request))
+    if not paso:
+        return Response({"ok": False, "error": error}, status=429 if "intentos" in error else 401)
+    return Response({"ok": True, **paso})
+
+
+@api_view(["POST"])
+@authentication_classes([])
+@permission_classes([AllowAny])
+def login_totp(request):
+    """Paso 2: código TOTP de 6 dígitos → sesión."""
+    if _exigir_csrf(request):
+        return Response({"ok": False, "error": "Solicitud no permitida. Recarga la página e inténtalo de nuevo."}, status=403)
+    token, error = autenticacion.completar_ingreso(_texto(request.data, "desafio", 500), _texto(request.data, "codigo", 10),
+                                                   ip_cliente(request), request.headers.get("User-Agent", ""))
     if not token:
-        return JsonResponse({"ok": False, "error": error}, status=429 if "intentos" in error else 401)
-    respuesta = JsonResponse({"ok": True})
+        return Response({"ok": False, "error": error}, status=429 if "intentos" in error else 401)
+    respuesta = Response({"ok": True})
     respuesta.set_cookie(COOKIE, token, max_age=int(autenticacion.duracion_maxima().total_seconds()), path="/admin",
                          httponly=True, samesite="Strict", secure=request.is_secure())
     return respuesta
 
 
-@require_POST
+@api_view(["POST"])
+@authentication_classes([SesionCastillo])
+@permission_classes([AllowAny])
 def logout(request):
-    autenticacion.cerrar_sesion(_token(request))
-    respuesta = JsonResponse({"ok": True})
+    autenticacion.cerrar_sesion(request.COOKIES.get(COOKIE))
+    respuesta = Response({"ok": True})
     respuesta.delete_cookie(COOKIE, path="/admin", samesite="Strict")
     return respuesta
 
 
-@require_GET
-@con_sesion(permitir_temporal=True)
+@api_view(["GET"])
+@permission_classes([ConSesion])
 def yo(request):
-    u = request.usuario
-    return JsonResponse({"ok": True, "usuario": u.cod_usuario, "nombre": u.nom_usuario, "rol": u.cod_rol,
-                         "area": ROLES.get(u.cod_rol, ""), "debeCambiar": bool(u.flg_debe_cambiar_clave)})
+    u = request.user
+    return Response({"ok": True, "usuario": u.cod_usuario, "nombre": u.nom_usuario, "rol": u.cod_rol,
+                     "area": ROLES.get(u.cod_rol, ""), "debeCambiar": bool(u.flg_debe_cambiar_clave)})
 
 
-@require_POST
-@con_sesion(permitir_temporal=True)
+@api_view(["POST"])
+@permission_classes([ConSesion])
 def mi_clave(request):
-    datos = _json(request)
-    return _ok(autenticacion.cambiar_mi_clave(request.usuario, str(datos.get("actual", ""))[:200],
-                                              str(datos.get("nueva", ""))[:200], ip_cliente(request), _token(request)))
+    return _ok(autenticacion.cambiar_mi_clave(request.user, _texto(request.data, "actual"), _texto(request.data, "nueva"),
+                                              ip_cliente(request), request.COOKIES.get(COOKIE)))
 
 
 # ---------------------------------------------------------------- datos
-@require_GET
-@con_sesion
+@api_view(["GET"])
 def dashboard(request):
-    return JsonResponse(metricas.resumen(*metricas.rango_fechas(request.GET)))
+    return Response(metricas.resumen(*metricas.rango_fechas(request.query_params)))
 
 
-@require_GET
-@con_sesion
+@api_view(["GET"])
 def clientes(request):
-    return JsonResponse(metricas.clientes(request.GET))
+    return Response(metricas.clientes(request.query_params))
 
 
-@require_GET
-@con_sesion
+@api_view(["GET"])
 def cliente(request, cid: int):
     datos = metricas.cliente(cid)
-    return JsonResponse(datos) if datos else JsonResponse({"ok": False, "error": "Cliente no encontrado"}, status=404)
+    return Response(datos) if datos else Response({"ok": False, "error": "Cliente no encontrado"}, status=404)
 
 
-@require_http_methods(["GET", "POST"])
-@con_sesion
+@api_view(["GET", "POST"])
 def antenas(request):
     if request.method == "GET":
-        return JsonResponse(metricas.antenas(*metricas.rango_fechas(request.GET)))
-    if request.usuario.cod_rol != "soporte":
-        return _denegar(request, "Solo el área de Soporte, Redes y Telecomunicaciones puede hacer cambios.")
-    datos = _json(request)
-    return _ok(metricas.guardar_antena(str(datos.get("mac", "")), str(datos.get("nombre", "")), str(datos.get("zona", "")),
-                                       request.usuario, ip_cliente(request)))
+        return Response(metricas.antenas(*metricas.rango_fechas(request.query_params)))
+    if not EsSoporte().has_permission(request, None):
+        return Response({"ok": False, "error": EsSoporte.message}, status=403)
+    d = request.data
+    return _ok(metricas.guardar_antena(_texto(d, "mac", 20), _texto(d, "nombre", 60), _texto(d, "zona", 60),
+                                       request.user, ip_cliente(request)))
 
 
-@require_GET
-@con_sesion(soporte=True)
+@api_view(["GET"])
+@permission_classes(SOPORTE)
 def auditoria(request):
-    return JsonResponse({"eventos": usuarios.ultimos_eventos()})
+    return Response({"eventos": usuarios.ultimos_eventos()})
 
 
-@require_http_methods(["GET", "POST"])
-@con_sesion(soporte=True)
+@api_view(["GET", "POST"])
+@permission_classes(SOPORTE)
 def lista_usuarios(request):
     if request.method == "GET":
-        return JsonResponse({"usuarios": usuarios.listar(), "areas": ROLES, "yo": request.usuario.id})
-    datos = _json(request)
-    return _ok(usuarios.crear(request.usuario, str(datos.get("usuario", "")), str(datos.get("nombre", "")),
-                              str(datos.get("rol", "")), str(datos.get("clave", ""))[:200], ip_cliente(request)))
+        return Response({"usuarios": usuarios.listar(), "areas": ROLES, "yo": request.user.id})
+    d = request.data
+    return _ok(usuarios.crear(request.user, _texto(d, "usuario", 30), _texto(d, "nombre", 80), _texto(d, "rol", 20),
+                              _texto(d, "clave"), ip_cliente(request)))
 
 
-@require_POST
-@con_sesion(soporte=True)
+@api_view(["POST"])
+@permission_classes(SOPORTE)
 def usuario(request, uid: int):
-    datos = {k: v for k, v in _json(request).items() if k in ("nombre", "rol", "activo", "clave")}
-    return _ok(usuarios.actualizar(request.usuario, uid, datos, ip_cliente(request)))
+    datos = {k: v for k, v in (request.data if isinstance(request.data, dict) else {}).items()
+             if k in ("nombre", "rol", "activo", "clave", "totp")}
+    return _ok(usuarios.actualizar(request.user, uid, datos, ip_cliente(request)))
 
 
-@require_GET
-@con_sesion
+@api_view(["GET"])
 def exportar(request):
     from .exportacion import libro_visitas
 
-    d, h = metricas.rango_fechas(request.GET)
-    libro = libro_visitas(d, h, request.usuario.nom_usuario)
-    usuarios.auditar("exportacion", f"Excel de visitas {d} a {h}", ip_cliente(request), request.usuario)
+    d, h = metricas.rango_fechas(request.query_params)
+    libro = libro_visitas(d, h, request.user.nom_usuario)
+    usuarios.auditar("exportacion", f"Excel de visitas {d} a {h}", ip_cliente(request), request.user)
     respuesta = HttpResponse(libro, content_type=TIPO_XLSX)
     respuesta["Content-Disposition"] = f'attachment; filename="{settings.NOMBRE_BD}_Visitas_{d}_a_{h}.xlsx"'
     return respuesta
+
+
+@require_GET
+def csrf(request):
+    """Entrega el token CSRF a la interfaz (también va en la página, este es el respaldo)."""
+    from django.http import JsonResponse
+
+    return JsonResponse({"csrf": get_token(request)})

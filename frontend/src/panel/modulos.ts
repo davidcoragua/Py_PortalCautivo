@@ -5,17 +5,22 @@
  * Versión: V1.0
  */
 /* Módulos del menú lateral y sus submódulos, igual que en los demás sistemas del castillo. */
-import { estado, fmt } from "./comun.js";
 
-export const MODULOS = {
-  resumen: { titulo: "Inicio", lema: "Cómo crece la comunidad conectada del castillo" },
-  antenas: { titulo: "Antenas WiFi", lema: "Dónde se conectan más los visitantes del castillo" },
-  clientes: { titulo: "Clientes", lema: "Todas las personas que se sumaron a la red por el portal" },
-  usuarios: { titulo: "Usuarios y auditoría", lema: "Quién puede ingresar al panel y qué hizo", solo: "soporte" },
+export type Vista = "resumen" | "antenas" | "clientes" | "usuarios";
+
+export interface FiltroClientes { tipo?: string; promos?: string; orden?: string }
+export interface Submodulo { id: string; t: string; ico: string; solo?: string; filtro?: FiltroClientes; sinContador?: boolean }
+
+export const MODULOS: Record<Vista, { titulo: string; lema: string; color: string; icono: string; solo?: string }> = {
+  resumen: { titulo: "Inicio", lema: "Cómo crece la comunidad conectada del castillo", color: "#0FA69D", icono: "inicio" },
+  antenas: { titulo: "Antenas WiFi", lema: "Dónde se conectan más los visitantes del castillo", color: "#0FA69D", icono: "antena" },
+  clientes: { titulo: "Clientes", lema: "Todas las personas que se sumaron a la red por el portal", color: "#3C93FA", icono: "personas" },
+  usuarios: { titulo: "Usuarios y auditoría", lema: "Quién puede ingresar al panel y qué hizo", color: "#73CC80", icono: "usuariosMod", solo: "soporte" },
 };
+export const ORDEN_MODULOS: Vista[] = ["resumen", "antenas", "clientes", "usuarios"];
 
 // Grupos de submódulos de cada módulo. «solo»: única área que lo ve · «filtro»: filtros de la lista de clientes
-const SUBMODULOS = {
+const SUBMODULOS: Record<Vista, [string, Submodulo[]][]> = {
   resumen: [
     ["", [{ id: "general", t: "Resumen general", ico: "cuadros" }]],
   ],
@@ -42,22 +47,13 @@ const SUBMODULOS = {
   ],
 };
 
-const permitido = (item) => !item.solo || estado.yo?.rol === item.solo;
+export const puedeVer = (modulo: string, rol?: string): modulo is Vista =>
+  modulo in MODULOS && (!MODULOS[modulo as Vista].solo || MODULOS[modulo as Vista].solo === rol);
 
 /** Grupos visibles para la persona que ingresó: [[nombre del grupo, [submódulos]], …] */
-export const gruposDe = (modulo) => (SUBMODULOS[modulo] || [])
-  .map(([grupo, items]) => [grupo, items.filter(permitido)])
+export const gruposDe = (modulo: Vista, rol?: string): [string, Submodulo[]][] => (SUBMODULOS[modulo] || [])
+  .map(([grupo, items]): [string, Submodulo[]] => [grupo, items.filter((i) => !i.solo || i.solo === rol)])
   .filter(([, items]) => items.length);
 
 /** Submódulos visibles de un módulo, en orden. */
-export const submodulosDe = (modulo) => gruposDe(modulo).flatMap(([, items]) => items);
-
-/* ---------------- contadores junto a cada submódulo ---------------- */
-const contadores = {};
-let alCambiar = () => {};
-export const alCambiarContadores = (fn) => { alCambiar = fn; };
-export const leerContador = (modulo, sub) => contadores[`${modulo}/${sub}`] || "";
-export function contador(modulo, sub, valor) {
-  contadores[`${modulo}/${sub}`] = valor ? fmt.format(valor) : "";
-  if (estado.vista === modulo) alCambiar();
-}
+export const submodulosDe = (modulo: Vista, rol?: string) => gruposDe(modulo, rol).flatMap(([, items]) => items);
