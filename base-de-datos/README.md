@@ -50,6 +50,9 @@ las muestran en hora de Lima (UTC−5).
 
 ## Registro para la hoja TABLAS
 
+Las filas para las hojas **BD** y **TABLAS** del Excel del estándar, con sus mismas columnas y listas para copiar, están en
+[`CHBD015_RYT_registro_EST-DAT-001.xlsx`](CHBD015_RYT_registro_EST-DAT-001.xlsx). El Data Steward las agrega al Excel oficial.
+
 | CÓD. TABLA | NOMBRE TABLA (PR) | TIPO | ENTIDAD | DESCRIPCIÓN | TIPO TABLA | CLASIFICACIÓN | DATOS PERSONALES | NOMBRE ANTERIOR (LEGADO) |
 |---|---|---|---|---|---|---|---|---|
 | CHBD015TB001 | `TB_PR_CHBD015_VISITANTE` | TB | Visitante | Persona registrada en el portal, una por documento | Maestra | Confidencial | Sí | `TB_CH_PR_CHBD001_VISITANTE` |
