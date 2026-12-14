@@ -7,7 +7,7 @@
 # Seguridad: OWASP ASVS 5.0 y Top 10:2025
 
 **Sistema:** Plataforma de Redes y Telecomunicaciones (**CHBD015_RYT**) y portal WiFi «El Rey Invita».
-**Tecnología:** Python 3.14 · Django 6.1.4 · plantillas de Django · SQLite.
+**Tecnología:** Python 3.12.3 · Django 6.1.4 · plantillas de Django · SQLite.
 **Referencias:** OWASP ASVS 5.0 (estándar de seguridad de la Tabla 12) y la sección 14 del estándar EST-DAT-001
 (OWASP Top 10:2025).
 **Alcance:** controles **ya aplicados** en el código y lo que se configura en el servidor antes de pasar a producción.
@@ -51,7 +51,7 @@
 |---|---|---|---|
 | A01 Control de acceso roto | Mínimo privilegio; acceso a datos vía VW/SP | Roles en el servidor y puertos separados. SQLite no tiene usuarios de base: el archivo `datos/CHBD015_RYT.db` se protege con permisos NTFS (solo la cuenta del servicio). Data Analítica debe leer desde `VW_PR_CHBD015_REGISTRO_VISITA`. | Aplicado (con la limitación de SQLite) |
 | A02 Configuración insegura | Sin usuarios por defecto ni contraseñas de fábrica; DE/QA/PR separados | Cuentas genéricas prohibidas; `ADMIN_PASS` débil impide crear la cuenta inicial; `ENTORNO` en el nombre de cada tabla; `DEBUG` apagado. | Aplicado |
-| A03 Cadena de suministro | Versiones soportadas y parches | Python 3.14 y Django 6.1.4; dependencias fijas en `requirements.txt`. | Aplicado (revisión mensual) |
+| A03 Cadena de suministro | Versiones soportadas y parches | Python 3.12.3 y Django 6.1.4; dependencias fijas en `requirements.txt`. | Aplicado (revisión mensual) |
 | A04 Fallas criptográficas | TLS en tránsito; contraseñas con bcrypt/Argon2 | Argon2id; TLS 1.2+ en la plataforma. | Aplicado (TLS: instalar certificado) |
 | A05 Inyección | Consultas parametrizadas, validar entradas | ORM de Django o SQL con parámetros; listas blancas; `LIKE` escapado; Excel sin fórmulas. | Aplicado |
 | A06 Diseño inseguro | Clasificación y datos personales antes de crear la tabla | Cada tabla clasificada en [base-de-datos/README.md](../base-de-datos/README.md). | Aplicado |

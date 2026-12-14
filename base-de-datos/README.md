@@ -19,7 +19,7 @@ Registrada según el estándar **EST-DAT-001 v1.2** (Gobierno y Nomenclatura de 
 | Dominio | Tecnología (TEC) |
 | Subdominio | Redes y Telecomunicaciones (RYT) |
 | Nombre anterior (legado) | `BD_CH_PortalCautivo` · código CHBD001 |
-| Motor | SQLite 3 (incluido en Python 3.14) |
+| Motor | SQLite 3 (incluido en Python 3.12.3) |
 | Clasificación | Confidencial |
 | Datos personales | Sí (Ley N.° 29733) |
 | Entornos | DE (desarrollo), QA (pruebas), PR (producción) |

@@ -7,7 +7,7 @@
 
 Estándar de tecnologías del castillo (Tabla 12) y de datos EST-DAT-001 v1.2:
 
-  Lenguaje   Python 3.14 (siempre el último parche)
+  Lenguaje   Python 3.12.3
   Framework  Django 6.x
   Interfaz   HTML + CSS + JavaScript con plantillas de Django
   Seguridad  OWASP ASVS 5.0 (ver docs/seguridad-owasp.md)
@@ -26,8 +26,10 @@ from django.utils.csp import CSP
 
 from .entorno import booleano, cargar_env, entero, texto
 
-if sys.version_info < (3, 14):
-    raise ImproperlyConfigured("El estándar del castillo exige Python 3.14 o superior (siempre el último parche).")
+VERSION_PYTHON = (3, 12, 3)   # versión acordada para este sistema (Django 6.x exige 3.12 o superior)
+if sys.version_info[:2] != VERSION_PYTHON[:2] or sys.version_info < VERSION_PYTHON:
+    raise ImproperlyConfigured("Este sistema usa Python 3.12.3 (o un parche posterior de 3.12). Crea el entorno con:  "
+                               "py -3.12 -m venv .venv")
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 cargar_env(BASE_DIR / ".env")

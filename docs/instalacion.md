@@ -12,7 +12,7 @@ Estándar de tecnologías del castillo (Tabla 12):
 
 | Capa | Estándar | En este sistema |
 |---|---|---|
-| Lenguaje | Python 3.14, siempre el último parche | Python 3.14 |
+| Lenguaje | Python | Python 3.12.3 (Django 6.x exige 3.12 o superior) |
 | Framework | Django 6.x | Django 6.1.4 |
 | Interfaz | HTML + CSS + JavaScript con plantillas de Django | `portal/templates`, `panel/templates` y sus carpetas `static/` |
 | Interfaz avanzada | React + TypeScript, opcional | No se usa |
@@ -22,13 +22,13 @@ Estándar de tecnologías del castillo (Tabla 12):
 
 Necesitas:
 - Una PC o mini-PC en la misma red que la consola UniFi, con **IP fija**.
-- **Python 3.14** con el último parche.
+- **Python 3.12.3**. Si tienes varias versiones, el lanzador `py -3.12` elige la correcta (`py -0` las lista).
 
 En la carpeta del proyecto, crea el entorno virtual e instala las dependencias (versiones fijas en `requirements.txt`:
 Django, argon2-cffi, whitenoise, cheroot y openpyxl):
 
 ```bash
-python -m venv .venv
+py -3.12 -m venv .venv
 ```
 
 ```bash

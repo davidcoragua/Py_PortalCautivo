@@ -13,7 +13,7 @@ colaboradores con métricas de visitantes, antenas y clientes.
 |---|---|
 | Base de datos | **CHBD015_RYT** · Tecnología › Redes y Telecomunicaciones (estándar EST-DAT-001 v1.2) |
 | Nombre anterior | BD_CH_PortalCautivo · CHBD001 (legado) |
-| Lenguaje | Python 3.14 (siempre el último parche) |
+| Lenguaje | Python 3.12.3 |
 | Framework | Django 6.x |
 | Interfaz | HTML + CSS + JavaScript con plantillas de Django (React + TypeScript opcional: no se usa) |
 | Seguridad | OWASP ASVS 5.0 · OWASP Top 10:2025 (sección 14 del estándar) |
@@ -81,7 +81,7 @@ servidor y **no** se suben al repositorio.
 ## Inicio rápido
 
 ```bash
-python -m venv .venv
+py -3.12 -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 copy .env.example .env
 ```
