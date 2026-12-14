@@ -34,7 +34,7 @@ colaboradores con métricas de visitantes, antenas y clientes.
 
 ```
 Portal Cautivo Wifi/
-├── manage.py              ← herramienta de Django: iniciar, crear_admin, migrar_legado, test
+├── manage.py              ← herramienta de Django: iniciar, crear_admin, cargar_demo, migrar_legado, test
 ├── requirements.txt       ← dependencias con versión fija
 ├── .env.example           ← plantilla de configuración (copiar como .env)
 │
@@ -49,7 +49,7 @@ Portal Cautivo Wifi/
 │   ├── bd.py                 esquema CHBD015_RYT y consultas de reportes
 │   ├── seguridad.py          tokens, límite de intentos, log seguro, lectura de JSON
 │   ├── middleware.py         separación de puertos y cabeceras de seguridad
-│   ├── management/commands/  iniciar · crear_admin · migrar_legado
+│   ├── management/commands/  iniciar · crear_admin · cargar_demo · migrar_legado
 │   └── static/comun/         letras Manrope y Prata, logos
 │
 ├── portal/                ← portal WiFi «El Rey Invita» (visitantes)
@@ -94,6 +94,8 @@ Edita `.env` (entorno, datos de UniFi y tu código de colaborador) y arranca:
 
 Debe mostrar los dos enlaces (portal y plataforma) y `✔ Conectado a UniFi`. Si vienes de la versión anterior, copia sus
 datos con `manage.py migrar_legado` (la base anterior no se modifica). Guía completa: **[docs/instalacion.md](docs/instalacion.md)**.
+
+Para probar con datos ficticios (entorno DE): `manage.py cargar_demo` ([docs/pruebas.md](docs/pruebas.md)).
 
 Pruebas automáticas:
 

@@ -18,6 +18,9 @@ from django.db import connection
 from config.settings import objeto_bd
 
 
+ENTIDADES = ("VISITANTE", "PUNTO_ACCESO", "DISPOSITIVO", "VISITA", "CONSENTIMIENTO", "USUARIO", "SESION", "AUDITORIA")
+
+
 def tabla(entidad: str) -> str:
     """TB_<ENTORNO>_CHBD015_<ENTIDAD>"""
     return objeto_bd("TB", entidad)
@@ -38,7 +41,12 @@ def sql_esquema() -> str:
 
 
 def crear_esquema() -> None:
-    """Crea las tablas y vistas que falten (CREATE ... IF NOT EXISTS: nunca borra datos)."""
+    """Crea las tablas y vistas que falten (CREATE ... IF NOT EXISTS: nunca borra datos).
+
+    Si el esquema ya está completo no hace nada: executescript() confirma cualquier transacción abierta."""
+    objetos = {nombre for (nombre,) in tuplas("SELECT name FROM sqlite_master WHERE type IN ('table', 'view')")}
+    if {tabla(e) for e in ENTIDADES} | {vista("REGISTRO_VISITA")} <= objetos:
+        return
     connection.ensure_connection()
     connection.connection.executescript(sql_esquema())
 

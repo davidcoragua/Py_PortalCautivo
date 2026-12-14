@@ -41,7 +41,7 @@ export function sumarDias(iso, n) {
   return d.toISOString().slice(0, 10);
 }
 export const fCorta = (iso) => { const [, m, d] = iso.split("-"); return `${+d} ${MESES[+m - 1]}`; };
-export const fLarga = (iso) => { const [y, m, d] = iso.split("-"); return `${+d} ${MESES[+m - 1]} ${y}`; };
+const fLarga = (iso) => { const [y, m, d] = iso.split("-"); return `${+d} ${MESES[+m - 1]} ${y}`; };
 export const diaConFecha = (iso) => `${DIAS_LARGO[new Date(iso + "T12:00:00Z").getUTCDay()]} ${fLarga(iso)}`;
 export const hora2 = (h) => `${String(h).padStart(2, "0")}:00`;
 export const rangoHora = (h) => `${hora2(h)} – ${String(h).padStart(2, "0")}:59`;

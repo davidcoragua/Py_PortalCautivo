@@ -152,7 +152,6 @@ svg { flex: none; }
 .sub a.activo svg { color: #B07A26; }
 .sub a em { margin-left: auto; font-style: normal; font-size: 11px; min-width: 20px; text-align: center; padding: 0 5px; border-radius: 99px; background: var(--surface-2); color: var(--muted); font-variant-numeric: tabular-nums; }
 .sub a.activo em { background: #fff; color: #8A5A14; }
-.sub a em.alerta { background: var(--bad-soft); color: var(--bad); }
 .sub__pie { margin-top: auto; padding: 10px 14px; font-size: 11.5px; color: var(--faint); border-top: 1px solid var(--line); }
 /* Secciones plegadas: solo íconos, con el nombre al pasar el mouse */
 .erp.sub-min .sub { overflow: visible; }
@@ -386,9 +385,9 @@ code { font: 600 12px var(--sans); font-variant-numeric: tabular-nums; color: va
 .form__error { background: var(--bad-soft); color: var(--bad); border-radius: 7px; padding: 8px 10px; font-weight: 600; font-size: 12.5px; }
 
 /* ---------- Pastillas de estado ---------- */
-.badge, .pill { display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 8px; border-radius: 99px; font-size: 11.5px; font-weight: 600; white-space: nowrap; background: var(--surface-2); color: var(--muted); }
-.badge::before, .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.pill.info, .b-local, .b-soporte { background: var(--info-soft); color: var(--info); }
+.badge { display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 8px; border-radius: 99px; font-size: 11.5px; font-weight: 600; white-space: nowrap; background: var(--surface-2); color: var(--muted); }
+.badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.b-local, .b-soporte { background: var(--info-soft); color: var(--info); }
 .b-ok, .b-promo { background: var(--ok-soft); color: var(--ok); }
 .b-error { background: var(--bad-soft); color: var(--bad); }
 .b-region { background: #e0faf8; color: var(--teal-osc); }
