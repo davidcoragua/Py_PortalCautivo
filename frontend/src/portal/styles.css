@@ -33,7 +33,7 @@
   --ease-out: cubic-bezier(.22, 1, .36, 1);
 }
 
-@font-face { font-family: "Manrope"; src: url("../../comun/fuentes/Manrope.woff") format("woff"); font-weight: 200 800; font-style: normal; font-display: swap; }
+@font-face { font-family: "Manrope"; src: url("/static/comun/fuentes/Manrope.woff") format("woff"); font-weight: 200 800; font-style: normal; font-display: swap; }
 * { box-sizing: border-box; }
 button, input, select, textarea { font-family: inherit; }
 html, body { height: 100%; }

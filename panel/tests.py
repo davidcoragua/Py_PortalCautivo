@@ -8,11 +8,12 @@ import hashlib
 import json
 import secrets
 
+import pyotp
 from django.test import Client, TestCase
 
 from nucleo.bd import tabla, valor
 
-from . import autenticacion
+from . import autenticacion, totp
 from .models import Auditoria, Sesion, Usuario
 from .usuarios import crear_o_actualizar
 
@@ -22,6 +23,7 @@ CLAVE = "una frase larga y segura 2026"
 class PlataformaTests(TestCase):
     def setUp(self):
         autenticacion.bloqueo.limpiar("ip:127.0.0.1", "codigo:ch0001", "codigo:ch0002")
+        totp._usados.clear()
         crear_o_actualizar("CH0001", CLAVE, "Rosa Soporte", "soporte")
         crear_o_actualizar("CH0002", CLAVE, "Luis Comercial", "comercial")
         self.c = Client(enforce_csrf_checks=True)
@@ -37,8 +39,16 @@ class PlataformaTests(TestCase):
         cabeceras = {"HTTP_X_CSRFTOKEN": self.csrf(cliente)} if token else {}
         return cliente.post(ruta, json.dumps(datos), content_type="application/json", **cabeceras)
 
+    def codigo_totp(self, codigo="CH0001"):
+        u = Usuario.objects.get(cod_usuario=codigo)
+        return pyotp.TOTP(totp.descifrar(u.des_totp_secreto)).now()
+
     def ingresar(self, codigo="CH0001", cliente=None):
-        r = self.post("/admin/api/login", {"usuario": codigo, "clave": CLAVE}, cliente)
+        """Ingreso nivel 3: contraseña y luego el código TOTP de la app de autenticación."""
+        paso = self.post("/admin/api/login", {"usuario": codigo, "clave": CLAVE}, cliente)
+        self.assertEqual(paso.status_code, 200, paso.content)
+        totp._usados.clear()   # cada prueba simula un ingreso en su propio periodo de 30 s
+        r = self.post("/admin/api/login-totp", {"desafio": paso.json()["desafio"], "codigo": self.codigo_totp(codigo)}, cliente)
         self.assertEqual(r.status_code, 200, r.content)
         return r
 
@@ -50,6 +60,38 @@ class PlataformaTests(TestCase):
         self.assertEqual((cookie["samesite"], cookie["path"]), ("Strict", "/admin"))
         self.assertEqual(self.c.get("/admin/api/yo").json()["usuario"], "CH0001")
         self.assertTrue(Auditoria.objects.filter(cod_accion="login_ok").exists())
+
+    def test_totp_obligatorio(self):
+        paso = self.post("/admin/api/login", {"usuario": "CH0001", "clave": CLAVE}).json()
+        self.assertEqual(paso["paso"], "configurar")             # primera vez: muestra el QR
+        self.assertTrue(paso["qr"].startswith("data:image/svg+xml"))
+        self.assertNotIn("castillo_admin", self.c.cookies)          # la contraseña sola no abre sesión
+        self.assertEqual(self.c.get("/admin/api/yo").status_code, 401)
+        u = Usuario.objects.get(cod_usuario="CH0001")
+        self.assertNotIn(paso["secreto"], u.des_totp_secreto)        # el secreto se guarda cifrado
+        malo = self.post("/admin/api/login-totp", {"desafio": paso["desafio"], "codigo": "000000"})
+        self.assertEqual(malo.status_code, 401)
+        bueno = pyotp.TOTP(paso["secreto"]).now()
+        self.assertEqual(self.post("/admin/api/login-totp", {"desafio": paso["desafio"], "codigo": bueno}).status_code, 200)
+        self.assertEqual(Usuario.objects.get(cod_usuario="CH0001").flg_totp_activo, 1)
+        # el mismo código no sirve dos veces (repetición)
+        otro = Client(enforce_csrf_checks=True)
+        paso2 = self.post("/admin/api/login", {"usuario": "CH0001", "clave": CLAVE}, otro).json()
+        self.assertEqual(paso2["paso"], "totp")
+        self.assertNotIn("secreto", paso2)                           # ya configurado: no se vuelve a mostrar
+        self.assertEqual(self.post("/admin/api/login-totp", {"desafio": paso2["desafio"], "codigo": bueno}, otro).status_code, 401)
+
+    def test_desafio_alterado(self):
+        r = self.post("/admin/api/login-totp", {"desafio": "falso:abc", "codigo": "123456"})
+        self.assertEqual(r.status_code, 401)
+
+    def test_soporte_reinicia_totp(self):
+        self.ingresar("CH0002", Client(enforce_csrf_checks=True))
+        self.ingresar()
+        comercial = Usuario.objects.get(cod_usuario="CH0002")
+        self.assertEqual(self.post(f"/admin/api/usuarios/{comercial.id}", {"totp": False}).status_code, 200)
+        comercial.refresh_from_db()
+        self.assertEqual((comercial.flg_totp_activo, comercial.des_totp_secreto), (0, None))
 
     def test_hash_argon2id(self):
         self.assertTrue(Usuario.objects.get(cod_usuario="CH0001").des_clave_hash.startswith("argon2$argon2id$"))

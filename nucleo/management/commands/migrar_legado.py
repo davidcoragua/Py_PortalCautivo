@@ -21,7 +21,7 @@ from pathlib import Path
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connection, transaction
 
-from nucleo.bd import crear_esquema, tabla, valor
+from nucleo.bd import tabla, valor, verificar_esquema
 
 L = "TB_CH_PR_CHBD001_"   # prefijo de las tablas legado
 USUARIO_MIGRACION = "MIGRACION"
@@ -70,9 +70,7 @@ class Command(BaseCommand):
         ruta = Path(legado).resolve()
         if not ruta.is_file():
             raise CommandError(f"No existe el archivo {ruta}")
-        if ruta == Path(connection.settings_dict["NAME"]).resolve():
-            raise CommandError("La base anterior y la nueva no pueden ser el mismo archivo.")
-        crear_esquema()
+        verificar_esquema()
         if valor(f"SELECT COUNT(*) FROM {tabla('VISITANTE')}") or valor(f"SELECT COUNT(*) FROM {tabla('USUARIO')}"):
             raise CommandError("La base nueva ya tiene datos: la migración solo se hace una vez, sobre una base vacía.")
 
@@ -85,7 +83,11 @@ class Command(BaseCommand):
                     expresiones = ", ".join(e for _, e in columnas)
                     datos = [(*f, USUARIO_MIGRACION) for f in origen.execute(f"SELECT {expresiones} FROM {L}{anterior} ORDER BY id")]
                     marcas = ", ".join(["%s"] * len(nuevas))
-                    destino.executemany(f"INSERT INTO {tabla(entidad)} ({', '.join(nuevas)}) VALUES ({marcas})", datos)
+                    columnas_sql = ", ".join(f'"{n}"' for n in nuevas)
+                    destino.executemany(f'INSERT INTO "{tabla(entidad)}" ({columnas_sql}) VALUES ({marcas})', datos)
+                    # los ID se copiaron tal cual: la secuencia IDENTITY sigue desde el mayor
+                    destino.execute(f"""SELECT setval(pg_get_serial_sequence('"{tabla(entidad)}"', 'ID_{entidad}'),
+                                        COALESCE((SELECT MAX("ID_{entidad}") FROM "{tabla(entidad)}"), 0) + 1, false)""")
                     totales.append((tabla(entidad), len(datos)))
         except sqlite3.Error as e:
             raise CommandError(f"No se pudo leer la base anterior: {e}") from None

@@ -14,6 +14,7 @@ urlpatterns = [
     path("admin/", views.inicio, name="inicio"),
     path("admin/login", views.pagina_login, name="login"),
     path("admin/api/login", views.login),
+    path("admin/api/login-totp", views.login_totp),
     path("admin/api/logout", views.logout),
     path("admin/api/yo", views.yo),
     path("admin/api/mi-clave", views.mi_clave),

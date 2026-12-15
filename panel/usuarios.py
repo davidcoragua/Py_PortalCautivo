@@ -12,7 +12,7 @@ from types import SimpleNamespace
 from django.db import transaction
 from django.db.models.functions import Lower
 
-from nucleo.bd import ahora_utc
+from nucleo.bd import ahora
 from nucleo.seguridad import para_log
 
 from .claves import error_codigo, error_politica, hash_clave
@@ -41,7 +41,7 @@ def _datos(u: Usuario) -> SimpleNamespace:
 
 def crear_o_actualizar(codigo: str, clave: str, nombre: str = "", rol: str = "soporte", quien: str = "SISTEMA") -> None:
     """Usado por el arranque y por «manage.py crear_admin» (siempre deja la cuenta activa)."""
-    codigo, t = codigo.strip().upper(), ahora_utc()
+    codigo, t = codigo.strip().upper(), ahora()
     u = Usuario.objects.filter(cod_usuario__iexact=codigo).first()
     if u:
         Usuario.objects.filter(pk=u.pk).update(des_clave_hash=hash_clave(clave), cod_rol=rol, flg_activo=1,
@@ -69,6 +69,7 @@ def asegurar_cuenta_inicial(codigo: str, clave: str) -> None:
 
 def listar() -> list[dict]:
     return [{"id": u.id, "usuario": u.cod_usuario, "nombre": u.nom_usuario, "rol": u.cod_rol, "activo": u.flg_activo,
+             "totp": u.flg_totp_activo,
              "debe_cambiar": u.flg_debe_cambiar_clave, "creado_en": u.fhr_creacion, "ultimo_acceso": u.fhr_ultimo_acceso}
             for u in Usuario.objects.order_by("-flg_activo", "cod_rol", Lower("nom_usuario"))]
 
@@ -88,7 +89,7 @@ def crear(quien: Usuario, codigo: str, nombre: str, rol: str, clave: str, ip: st
     if Usuario.objects.filter(cod_usuario__iexact=codigo).exists():
         return f"Ya existe una cuenta con el código {codigo}."
     Usuario.objects.create(cod_usuario=codigo, nom_usuario=nombre, des_clave_hash=hash_clave(clave), cod_rol=rol,
-                           flg_debe_cambiar_clave=1, usr_creacion=quien.cod_usuario, fhr_creacion=ahora_utc())
+                           flg_debe_cambiar_clave=1, usr_creacion=quien.cod_usuario, fhr_creacion=ahora())
     auditar("usuario_creado", f"{codigo} · {nombre} · {ROLES[rol]}", ip, quien)
     return None
 
@@ -117,6 +118,10 @@ def actualizar(quien: Usuario, uid: int, datos: dict, ip: str) -> str | None:
         cambios["flg_activo"] = 1 if datos["activo"] else 0
         cerrar_sesiones = not datos["activo"]
         detalle.append("cuenta activada" if datos["activo"] else "cuenta desactivada")
+    if datos.get("totp") is False and u.flg_totp_activo:   # celular perdido: vuelve a configurar su TOTP
+        cambios.update(flg_totp_activo=0, des_totp_secreto=None)
+        cerrar_sesiones = True
+        detalle.append("verificación en dos pasos reiniciada")
     if datos.get("clave"):
         error = error_politica(str(datos["clave"]), _datos(u))
         if error:
@@ -132,7 +137,7 @@ def actualizar(quien: Usuario, uid: int, datos: dict, ip: str) -> str | None:
         sera_soporte = cambios.get("cod_rol", u.cod_rol) == "soporte" and cambios.get("flg_activo", u.flg_activo) == 1
         if not queda_soporte and not sera_soporte:
             return "Debe quedar al menos una cuenta activa de Soporte, Redes y Telecomunicaciones."
-        t = ahora_utc()
+        t = ahora()
         Usuario.objects.filter(pk=uid).update(**cambios, usr_modificacion=quien.cod_usuario, fhr_modificacion=t)
         if cerrar_sesiones:
             Sesion.objects.filter(usuario_id=uid, flg_activo=1).update(flg_activo=0, usr_modificacion=quien.cod_usuario,

@@ -10,8 +10,8 @@
    letra Manrope (saludos en Prata), base de 13 px, rejilla de 4 px, filas de 30 px,
    mismos colores, medidas, efectos y animaciones.
    ========================================================= */
-@font-face { font-family: "Manrope"; src: url("../comun/fuentes/Manrope.woff") format("woff"); font-weight: 200 800; font-style: normal; font-display: swap; }
-@font-face { font-family: "Prata"; src: url("../comun/fuentes/Prata.woff") format("woff"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Manrope"; src: url("/static/comun/fuentes/Manrope.woff") format("woff"); font-weight: 200 800; font-style: normal; font-display: swap; }
+@font-face { font-family: "Prata"; src: url("/static/comun/fuentes/Prata.woff") format("woff"); font-weight: 400; font-style: normal; font-display: swap; }
 :root {
   /* Paleta del ERP: #2D3F54 · #52647A · #73CC80 · #004C94 · #006ECF · #3C93FA · #00D4C6 · #0FA69D · #028183 */
   --pizarra: #2D3F54; --pizarra-2: #52647A;

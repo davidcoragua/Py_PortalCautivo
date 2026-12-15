@@ -14,7 +14,7 @@ EST-DAT-001 A05 (inyección): toda celda de texto que empiece con = + - @ se ant
 from __future__ import annotations
 
 import io
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timedelta
 
 from nucleo.bd import filas, tabla, vista
 
@@ -62,10 +62,9 @@ def celda_segura(v):
     return v
 
 
-def _lima(iso_utc: str | None) -> datetime | None:
-    if not iso_utc:
-        return None
-    return datetime.strptime(iso_utc, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).astimezone(LIMA).replace(tzinfo=None)
+def _lima(momento: datetime | None) -> datetime | None:
+    """TIMESTAMPTZ → hora de Lima sin zona (Excel no guarda zonas horarias)."""
+    return momento.astimezone(LIMA).replace(tzinfo=None) if momento else None
 
 
 def _celular(v: str | None) -> str:
@@ -87,7 +86,7 @@ def _visitas(d: str, h: str) -> list[dict]:
                (SELECT MIN(v2.FHR_INICIO) FROM {tabla("VISITA")} v2
                 WHERE v2.ID_VISITANTE = r.ID_VISITANTE AND v2.FLG_ACTIVO = 1) AS primera
         FROM {vista("REGISTRO_VISITA")} r
-        WHERE date(r.FHR_INICIO, '-5 hours') BETWEEN ? AND ?
+        WHERE to_char((r.FHR_INICIO AT TIME ZONE 'America/Lima'), 'YYYY-MM-DD') BETWEEN ? AND ?
         ORDER BY r.FHR_INICIO""", (d, h))
 
 

@@ -3,13 +3,15 @@
 # Desarrollado por: David Coragua
 # Versión: V1.0
 
-"""Vistas del portal WiFi: la pantalla del visitante y el registro."""
+"""Vistas del portal WiFi: la pantalla del visitante (React) y la API de registro (Django REST Framework)."""
 from __future__ import annotations
 
-from django.http import HttpResponseNotFound, JsonResponse
+from django.http import HttpResponseNotFound
 from django.shortcuts import redirect, render
-from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_GET
+from rest_framework.decorators import api_view, authentication_classes, permission_classes
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
 
 from nucleo.seguridad import ip_cliente, leer_json
 
@@ -31,13 +33,15 @@ def no_encontrado(request, *args):
     return HttpResponseNotFound()
 
 
-# Sin token CSRF a propósito: el visitante no tiene sesión ni cuenta que suplantar, y los mini-navegadores de
-# portal cautivo de algunos celulares bloquean cookies. En su lugar: solo JSON, tamaño máximo y límite por IP.
-@csrf_exempt
-@require_POST
+# API con Django REST Framework, sin autenticación ni token CSRF a propósito: el visitante no tiene sesión ni cuenta
+# que suplantar, y los mini-navegadores de portal cautivo de algunos celulares bloquean cookies. En su lugar: solo
+# JSON, tamaño máximo y límite de intentos por IP.
+@api_view(["POST"])
+@authentication_classes([])
+@permission_classes([AllowAny])
 def registrar(request):
-    datos = leer_json(request, maximo=16 * 1024)
+    datos = leer_json(request._request, maximo=16 * 1024)
     if datos is None:
-        return JsonResponse({"ok": False, "error": "Solicitud inválida."}, status=400)
+        return Response({"ok": False, "error": "Solicitud inválida."}, status=400)
     estado, respuesta = servicio.registrar(datos, ip_cliente(request), request.headers.get("User-Agent", ""))
-    return JsonResponse(respuesta, status=estado)
+    return Response(respuesta, status=estado)

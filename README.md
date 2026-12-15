@@ -11,12 +11,18 @@ colaboradores con métricas de visitantes, antenas y clientes.
 
 | Dato | Valor |
 |---|---|
-| Base de datos | **CHBD015_RYT** · Tecnología › Redes y Telecomunicaciones (estándar EST-DAT-001 v1.2) |
+| Base de datos | **CHBD015_RYT** · Tecnología › Redes y Telecomunicaciones (estándar EST-DAT-001 v1.2) · BD padre CHBD014_TEC · nivel 2 |
 | Nombre anterior | BD_CH_PortalCautivo · CHBD001 (legado) |
 | Lenguaje | Python 3.12.3 |
-| Framework | Django 6.x |
-| Interfaz | HTML + CSS + JavaScript con plantillas de Django (React + TypeScript opcional: no se usa) |
-| Seguridad | OWASP ASVS 5.0 · OWASP Top 10:2025 (sección 14 del estándar) |
+| Backend | Django 6.1.4 + Django REST Framework 3.18 (API JSON) |
+| Frontend | React 19.3.1 + TypeScript, compilado con Vite (`frontend/`) |
+| Motor de base de datos | PostgreSQL 17 (el estándar indica 16; se usa el 17 instalado, compatible) |
+| Seguridad de la base | OWASP ASVS 5.0 nivel 2 · OWASP Top 10:2025 (sección 14 del estándar) |
+| Seguridad del ingreso | Nivel 3: contraseña (Argon2id) + código TOTP obligatorio de una app de autenticación |
+| Rama de GitHub | `Py_RedesTelecom` |
+| Dirección | https://erp.castillodechancay.com/tecnologia/redes-y-telecomunicaciones |
+| Responsables | Data Owner: Jordan Buleje · Data Steward: Samir Vergara · DBA: Jesus Isique |
+| Clasificación | Confidencial · retención 1 año · respaldo diario · criticidad Alta |
 
 ## Cómo funciona
 
@@ -46,7 +52,8 @@ Portal Cautivo Wifi/
 │   └── wsgi.py               entrada WSGI (servidor Cheroot)
 │
 ├── nucleo/                ← base común
-│   ├── bd.py                 esquema CHBD015_RYT y consultas de reportes
+│   ├── bd.py                 verificación del esquema CHBD015_RYT y consultas de reportes (PostgreSQL)
+│   ├── templatetags/vite.py  enlaza la interfaz React compilada (manifiesto de Vite)
 │   ├── seguridad.py          tokens, límite de intentos, log seguro, lectura de JSON
 │   ├── middleware.py         separación de puertos y cabeceras de seguridad
 │   ├── management/commands/  iniciar · crear_admin · cargar_demo · migrar_legado
@@ -62,21 +69,25 @@ Portal Cautivo Wifi/
 │
 ├── panel/                 ← Plataforma de Redes y Telecomunicaciones (colaboradores)
 │   ├── models.py             USUARIO, SESION, AUDITORIA
-│   ├── views.py · urls.py    páginas, API JSON y Excel (/admin/...)
-│   ├── autenticacion.py      ingreso y sesiones
+│   ├── views.py · urls.py    páginas, API (Django REST Framework) y Excel (/admin/...)
+│   ├── api.py                autenticación, permisos por rol y errores de la API
+│   ├── autenticacion.py      ingreso nivel 3 (contraseña + TOTP) y sesiones
+│   ├── totp.py               códigos TOTP, secreto cifrado y QR local
 │   ├── claves.py             Argon2id y política de contraseñas
 │   ├── usuarios.py           colaboradores y auditoría
 │   ├── metricas.py           resumen, clientes y antenas
 │   ├── exportacion.py        Excel con el formato estándar del castillo
-│   ├── templates/panel/      login y plataforma
-│   └── static/panel/         estilos y módulos JavaScript (uno por pantalla)
+│   └── templates/panel/      página base de login y plataforma (React dibuja el resto)
 │
-├── base-de-datos/         ← CHBD015_RYT.sql (tablas, índices y vista) y diccionario de datos
+├── frontend/              ← interfaz React 19 + TypeScript (Vite): plataforma, login y portal
+│   └── src/                  panel/ · login/ · portal/   →   npm run build   →   frontend/dist
+│
+├── base-de-datos/         ← postgres/: CHBD015_RYT.sql, permisos y preparar_postgres.ps1; diccionario de datos
 └── docs/                  ← instalación, plataforma, pruebas, seguridad y guía visual
 ```
 
-La carpeta `datos/` (bases de datos, logs y llave secreta), el archivo `.env`, `.venv/` y `staticfiles/` se crean en cada
-servidor y **no** se suben al repositorio.
+La carpeta `datos/` (logs y llaves), el archivo `.env`, `.venv/`, `staticfiles/`, `frontend/node_modules/` y
+`frontend/dist/` se crean en cada servidor y **no** se suben al repositorio.
 
 ## Inicio rápido
 
@@ -84,9 +95,16 @@ servidor y **no** se suben al repositorio.
 py -3.12 -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 copy .env.example .env
+cd frontend && npm ci && npm run build && cd ..
 ```
 
-Edita `.env` (entorno, datos de UniFi y tu código de colaborador) y arranca:
+El DBA prepara la base una sola vez (pide la contraseña de `postgres`, crea roles y tablas y completa el `.env`):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File base-de-datos\postgres\preparar_postgres.ps1 -Entorno PR
+```
+
+Edita `.env` (datos de UniFi y tu código de colaborador) y arranca:
 
 ```bash
 .venv\Scripts\python manage.py iniciar
@@ -118,6 +136,7 @@ Pruebas automáticas:
 
 - La base contiene datos personales (Ley N.° 29733): clasificación **Confidencial**. El portal guarda el consentimiento de cada visitante.
 - No se borra nada físicamente: los registros dados de baja quedan con `FLG_ACTIVO = 0` y con quién y cuándo lo hizo.
-- Contraseñas con Argon2id, sin cuentas genéricas (admin, root, sa), bloqueo por intentos fallidos y registro de auditoría.
+- Ingreso nivel 3: contraseña Argon2id + código TOTP obligatorio. Sin cuentas genéricas (admin, root, sa), bloqueo por intentos fallidos y registro de auditoría.
+- PostgreSQL con mínimo privilegio: la aplicación no puede borrar ni cambiar la estructura; la auditoría solo se anexa; Data Analítica solo lee las vistas.
 - La plataforma tiene su propio puerto y HTTPS opcional; el puerto del WiFi solo muestra el portal.
-- Respalda periódicamente `datos/CHBD015_RYT.db` (en caliente, el archivo `-wal` también).
+- Respaldo diario de CHBD015_RYT (`pg_dump -Fc`) y de `datos/.llave_totp`, con prueba de restauración.
