@@ -97,11 +97,11 @@ const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "
 const PRIMER_ANIO = 2025;   // el portal empezó a registrar visitantes en 2025
 const LIBRE = "libre";      // el periodo no coincide con un mes ni con un año completo
 
-export const finDeMes = (anio: number, mes: number) => new Date(Date.UTC(anio, mes, 0)).toISOString().slice(0, 10);   // mes 1-12
-export const tope = (iso: string) => (iso > hoyLima() ? hoyLima() : iso);   // nunca más allá de hoy
+const finDeMes = (anio: number, mes: number) => new Date(Date.UTC(anio, mes, 0)).toISOString().slice(0, 10);   // mes 1-12
+const tope = (iso: string) => (iso > hoyLima() ? hoyLima() : iso);   // nunca más allá de hoy
 
 /** Rango del año completo (mes 0) o de un mes, sin pasar de hoy. */
-export function rangoDe(anio: number, mes: number): [string, string] {
+function rangoDe(anio: number, mes: number): [string, string] {
   if (mes === 0) return [`${anio}-01-01`, tope(`${anio}-12-31`)];
   return [`${anio}-${String(mes).padStart(2, "0")}-01`, tope(finDeMes(anio, mes))];
 }

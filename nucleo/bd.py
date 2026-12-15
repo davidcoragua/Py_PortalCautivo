@@ -23,7 +23,6 @@ from django.utils import timezone
 from config.settings import objeto_bd
 
 ENTIDADES = ("VISITANTE", "PUNTO_ACCESO", "DISPOSITIVO", "VISITA", "CONSENTIMIENTO", "USUARIO", "SESION", "AUDITORIA")
-ZONA = "America/Lima"
 _IDENTIFICADOR = re.compile(r'(?<!["\w])((?:TB|VW|ID|COD|NOM|DES|NUM|FEC|FHR|MTO|CANT|PCT|FLG|EST|USR)_[A-Z0-9_]+)\b')
 
 
@@ -40,16 +39,6 @@ def vista(entidad: str) -> str:
 def ahora():
     """Fecha y hora actual con zona (UTC): el tipo de todas las columnas FHR_."""
     return timezone.now()
-
-
-def lima(columna: str) -> str:
-    """Expresión SQL con la columna en hora de Lima (Perú no usa horario de verano)."""
-    return f"({columna} AT TIME ZONE '{ZONA}')"
-
-
-def dia_lima(columna: str) -> str:
-    """Fecha local (texto AAAA-MM-DD) de una columna FHR_."""
-    return f"to_char({lima(columna)}, 'YYYY-MM-DD')"
 
 
 def _consulta(sql: str) -> str:

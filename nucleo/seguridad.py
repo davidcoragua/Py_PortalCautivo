@@ -85,7 +85,7 @@ def ip_cliente(request) -> str:
 
 def leer_json(request, maximo: int = 4096) -> dict | None:
     """Cuerpo JSON de la petición: None si no es un objeto JSON válido o supera el tamaño máximo."""
-    if not request.content_type == "application/json" or len(request.body) > maximo:
+    if request.content_type != "application/json" or len(request.body) > maximo:
         return None
     try:
         datos = json.loads(request.body.decode("utf-8"))

@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import os
 import random
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone, UTC
 from types import SimpleNamespace
 
 from django.conf import settings
@@ -62,7 +62,7 @@ def _elegir(rnd: random.Random, opciones):
 
 
 def _iso(dt: datetime) -> datetime:
-    return dt.astimezone(timezone.utc)
+    return dt.astimezone(UTC)
 
 
 def _mac(rnd: random.Random, prefijo: str = "") -> str:
@@ -92,7 +92,7 @@ class Command(BaseCommand):
 
         rnd = random.Random(2026)
         hoy = datetime.now(LIMA).replace(minute=0, second=0, microsecond=0)
-        t0 = _iso(datetime.now(timezone.utc))
+        t0 = _iso(datetime.now(UTC))
         with transaction.atomic():
             crear_o_actualizar("CH0001", clave, "Administrador de pruebas", "soporte", quien=USUARIO_DEMO)
             crear_o_actualizar("CH0002", clave, "Comercial de pruebas", "comercial", quien=USUARIO_DEMO)

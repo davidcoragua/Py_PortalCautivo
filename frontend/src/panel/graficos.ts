@@ -46,7 +46,7 @@ function tooltip(cont: HTMLElement) {
 function vacio(cont: HTMLElement, msg = "Sin datos en este periodo") {
   cont.innerHTML = `<div class="vacio">${msg}</div>`;
 }
-export const esc = (s: unknown) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
+const esc = (s: unknown) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
 
 export interface PuntoArea { etiqueta: string; titulo?: string; valores: Record<string, number> }
 export interface Serie { clave: string; nombre: string; color: string; relleno?: number; grosor?: number; punteado?: boolean }

@@ -13,7 +13,6 @@ from __future__ import annotations
 
 from django.conf import settings
 from django.http import HttpResponse
-from django.middleware.csrf import get_token
 from django.shortcuts import redirect
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET
@@ -184,11 +183,3 @@ def exportar(request):
     respuesta = HttpResponse(libro, content_type=TIPO_XLSX)
     respuesta["Content-Disposition"] = f'attachment; filename="{settings.NOMBRE_BD}_Visitas_{d}_a_{h}.xlsx"'
     return respuesta
-
-
-@require_GET
-def csrf(request):
-    """Entrega el token CSRF a la interfaz (también va en la página, este es el respaldo)."""
-    from django.http import JsonResponse
-
-    return JsonResponse({"csrf": get_token(request)})
