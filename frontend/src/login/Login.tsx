@@ -53,7 +53,7 @@ export default function Login() {
   const entrar = async (e: FormEvent) => {
     e.preventDefault();
     const cod = usuario.trim();
-    if (!cod || !clave) return setError("Ingresa tu código de empleado y tu contraseña.");
+    if (!cod || !clave) return setError("Ingresa tu código de colaborador y tu contraseña.");
     setEnviando(true);
     try {
       const { r, d } = await enviar("/admin/api/login", { usuario: cod, clave });
@@ -116,11 +116,11 @@ export default function Login() {
         {paso.paso === "clave" ? (
           <form className="acceso__form" id="form" noValidate onSubmit={entrar} onInput={() => setError("")}>
             <h1 id="saludo">Hola, {saludo()},<br />bienvenidos</h1>
-            <p className="acceso__sub">Ingresa con tu código de empleado para continuar.</p>
+            <p className="acceso__sub">Ingresa con tu código de colaborador para continuar.</p>
             {cajaError}
             <label className="acceso__campo">
-              <span>Código Empleado</span>
-              {/* El código de empleado se muestra en mayúsculas (CH0347) */}
+              <span>Código de colaborador</span>
+              {/* El código de colaborador se muestra en mayúsculas (CH0347) */}
               <input id="usuario" name="usuario" autoComplete="username" autoCapitalize="characters" spellCheck={false}
                 placeholder="Ej. CH0347" maxLength={60} required autoFocus value={usuario}
                 onChange={(e) => {
@@ -176,7 +176,7 @@ export default function Login() {
         )}
 
         <footer className="acceso__pie">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" /><path d="M9 12l2 2 4-4" /></svg>
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l8 3v6.5c0 5.2-3.5 9.2-8 10.5-4.5-1.3-8-5.3-8-10.5V5z" opacity=".85" /><path d="M12 4.2v15.6c3.3-1.2 6-4.4 6-8.3V6.4z" fill="#f1f4f9" opacity=".35" /></svg>
           Acceso restringido · Actividad auditada · © <span id="anio">{new Date().getFullYear()}</span> El Castillo de Chancay
         </footer>
       </main>
